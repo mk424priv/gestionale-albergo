@@ -1,0 +1,223 @@
+import { useState, type ReactNode } from 'react'
+import { CAMERE, APPARTAMENTI } from '../data/units'
+import type { Booking, BookingStatus } from '../types'
+import { STATUS_META } from '../types'
+import { addDays, nights } from '../lib/dates'
+import { useBookings, hasOverlap } from '../store/bookings'
+
+interface Props {
+  defaultDate: string
+  onClose: () => void
+}
+
+const STATUSES: BookingStatus[] = ['confermata', 'opzione', 'in_attesa']
+
+export default function NuovaPrenotazione({ defaultDate, onClose }: Props) {
+  const { bookings, addBooking } = useBookings()
+
+  const [unitId, setUnitId] = useState('')
+  const [guestName, setGuestName] = useState('')
+  const [checkIn, setCheckIn] = useState(defaultDate)
+  const [checkOut, setCheckOut] = useState(addDays(defaultDate, 1))
+  const [phone, setPhone] = useState('')
+  const [email, setEmail] = useState('')
+  const [notes, setNotes] = useState('')
+  const [status, setStatus] = useState<BookingStatus>('confermata')
+  const [error, setError] = useState('')
+
+  const n = nights(checkIn, checkOut)
+
+  function submit(e: React.FormEvent) {
+    e.preventDefault()
+    if (!unitId) return setError('Seleziona un’unità.')
+    if (!guestName.trim()) return setError('Inserisci il nome dell’ospite.')
+    if (n <= 0) return setError('La data di check-out deve essere dopo il check-in.')
+    if (hasOverlap(bookings, unitId, checkIn, checkOut)) {
+      return setError('Quell’unità è già occupata in quelle date.')
+    }
+
+    const booking: Omit<Booking, 'id'> = {
+      unitId,
+      guestName: guestName.trim(),
+      checkIn,
+      checkOut,
+      phone: phone.trim() || undefined,
+      email: email.trim() || undefined,
+      notes: notes.trim() || undefined,
+      status,
+    }
+    addBooking(booking)
+    onClose()
+  }
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center">
+      <div className="absolute inset-0 bg-black/40" onClick={onClose} />
+
+      <form
+        onSubmit={submit}
+        className="relative w-full sm:max-w-md max-h-[92vh] overflow-y-auto bg-white rounded-t-3xl sm:rounded-3xl shadow-2xl"
+      >
+        <div className="sticky top-0 bg-white px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+          <h2 className="font-bold text-lg text-slate-800">Nuova prenotazione</h2>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Chiudi"
+            className="p-1.5 rounded-lg text-slate-400 active:bg-slate-100"
+          >
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+              <path d="M18 6 6 18M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+
+        <div className="p-5 space-y-4">
+          {/* Unità */}
+          <Field label="Unità">
+            <select
+              value={unitId}
+              onChange={(e) => setUnitId(e.target.value)}
+              className="input"
+            >
+              <option value="">— Scegli —</option>
+              <optgroup label="Camere">
+                {CAMERE.map((u) => (
+                  <option key={u.id} value={u.id}>{u.label}</option>
+                ))}
+              </optgroup>
+              <optgroup label="Appartamenti">
+                {APPARTAMENTI.map((u) => (
+                  <option key={u.id} value={u.id}>{u.label}</option>
+                ))}
+              </optgroup>
+            </select>
+          </Field>
+
+          {/* Ospite */}
+          <Field label="Ospite">
+            <input
+              value={guestName}
+              onChange={(e) => setGuestName(e.target.value)}
+              placeholder="Nome e cognome"
+              className="input"
+            />
+          </Field>
+
+          {/* Date */}
+          <div className="grid grid-cols-2 gap-3">
+            <Field label="Check-in">
+              <input
+                type="date"
+                value={checkIn}
+                onChange={(e) => {
+                  setCheckIn(e.target.value)
+                  if (e.target.value >= checkOut) setCheckOut(addDays(e.target.value, 1))
+                }}
+                className="input"
+              />
+            </Field>
+            <Field label="Check-out">
+              <input
+                type="date"
+                value={checkOut}
+                min={addDays(checkIn, 1)}
+                onChange={(e) => setCheckOut(e.target.value)}
+                className="input"
+              />
+            </Field>
+          </div>
+          {n > 0 && (
+            <p className="text-xs text-slate-500 -mt-2">
+              {n} {n === 1 ? 'notte' : 'notti'}
+            </p>
+          )}
+
+          {/* Contatti */}
+          <div className="grid grid-cols-2 gap-3">
+            <Field label="Telefono">
+              <input
+                type="tel"
+                value={phone}
+                onChange={(e) => setPhone(e.target.value)}
+                placeholder="+39…"
+                className="input"
+              />
+            </Field>
+            <Field label="Email">
+              <input
+                type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="opzionale"
+                className="input"
+              />
+            </Field>
+          </div>
+
+          {/* Note */}
+          <Field label="Note">
+            <textarea
+              value={notes}
+              onChange={(e) => setNotes(e.target.value)}
+              rows={2}
+              placeholder="Richieste particolari, orari…"
+              className="input resize-none"
+            />
+          </Field>
+
+          {/* Stato */}
+          <Field label="Stato">
+            <div className="flex gap-2">
+              {STATUSES.map((s) => (
+                <button
+                  type="button"
+                  key={s}
+                  onClick={() => setStatus(s)}
+                  className={`flex-1 py-2 rounded-xl border text-sm font-medium ${
+                    status === s
+                      ? STATUS_META[s].chip
+                      : 'bg-white text-slate-500 border-slate-200'
+                  }`}
+                >
+                  {STATUS_META[s].label}
+                </button>
+              ))}
+            </div>
+          </Field>
+
+          {error && (
+            <p className="text-sm text-red-600 bg-red-50 border border-red-200 rounded-xl px-3 py-2">
+              {error}
+            </p>
+          )}
+        </div>
+
+        <div className="sticky bottom-0 bg-white px-5 py-4 border-t border-slate-100 flex gap-3">
+          <button
+            type="button"
+            onClick={onClose}
+            className="flex-1 py-3 rounded-xl font-semibold text-slate-600 bg-slate-100 active:bg-slate-200"
+          >
+            Annulla
+          </button>
+          <button
+            type="submit"
+            className="flex-1 py-3 rounded-xl font-semibold text-white bg-teal-600 active:bg-teal-700"
+          >
+            Salva
+          </button>
+        </div>
+      </form>
+    </div>
+  )
+}
+
+function Field({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <label className="block">
+      <span className="block text-xs font-semibold text-slate-500 mb-1">{label}</span>
+      {children}
+    </label>
+  )
+}
