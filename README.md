@@ -11,12 +11,28 @@ insieme **albergo** e **ristorante**: prenotazioni, incassi e magazzino.
 | Fase | Contenuto | Stato |
 |------|-----------|-------|
 | 1 | Struttura app, menu hamburger, scelta Ristorante/Albergo | ✅ Fatto |
+| 1b | Dashboard con mappa camere, struttura configurabile (base multi-struttura) | ✅ Fatto |
 | 2 | Prenotazioni: vista lista-per-giorno + nuova prenotazione | ✅ Fatto |
 | 3 | Gestione Incassi (spese ricorrenti + entrate/uscite) | ⏳ In corso |
 | 4 | Magazzino Virtuale (barcode/foto, acquisti ricorrenti) | ⬜ Da fare |
 | 5 | Integrazione WhatsApp (lettura prenotazioni + conferma manuale) | ⬜ Da fare |
 
-## Funzionalità attuali (Albergo)
+## Funzionalità attuali
+
+### Dashboard e impostazioni
+
+- All'apertura si vede la **dashboard**: indicatori del giorno (occupazione,
+  arrivi, partenze) e **mappa delle camere** colorata per stato (libera, in
+  arrivo, occupata, in partenza, cambio). Toccando una camera si vede l'ospite.
+- Sotto la mappa, i riquadri delle altre sezioni (incassi, ristorante, spese,
+  tasse, adempimenti, prezzi); quelli non ancora sviluppati sono segnati
+  "In arrivo".
+- **Impostazioni struttura**: dati anagrafici e fiscali, Comune/Regione, CIN,
+  attività (albergo/ristorante) e l'elenco di camere e appartamenti con i
+  posti letto. Nulla è più fisso nel codice: il prodotto può essere usato da
+  altre strutture.
+
+### Albergo
 
 - **17 unità** distinte: 14 camere + 3 appartamenti.
 - **Prenotazioni** in vista *Lista per giorno*: arrivi (check-in), partenze
@@ -45,6 +61,12 @@ npm run dev
 
 L'app sarà disponibile su `http://localhost:5173`.
 
+Test:
+
+```bash
+npm test
+```
+
 Build di produzione:
 
 ```bash
@@ -56,11 +78,13 @@ npm run preview
 
 ```
 src/
-  data/units.ts             # le 17 unità (camere + appartamenti)
+  data/units.ts             # modello unità + configurazione iniziale (14 + 3)
   lib/dates.ts              # utility per le date
+  lib/roomStatus.ts         # stato di una camera in un giorno (mappa dashboard)
   types.ts                  # modello Booking + stati
+  store/struttura.tsx       # dati della struttura configurabili (Context + localStorage)
   store/bookings.tsx        # store prenotazioni (Context + localStorage)
-  layouts/AlbergoLayout.tsx # menu hamburger + struttura sezione Albergo
+  layouts/AppLayout.tsx     # menu hamburger comune a tutte le sezioni
   components/               # componenti riutilizzabili (es. form prenotazione)
-  pages/                    # Home, Ristorante, e pagine Albergo
+  pages/                    # Dashboard, Impostazioni, Ristorante, pagine Albergo
 ```

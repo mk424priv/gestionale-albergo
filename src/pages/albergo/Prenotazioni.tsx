@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { UNITS, unitById } from '../../data/units'
+import { useStruttura } from '../../store/struttura'
 import type { Booking } from '../../types'
 import { STATUS_META } from '../../types'
 import {
@@ -19,6 +19,7 @@ import NuovaPrenotazione from '../../components/NuovaPrenotazione'
 
 export default function Prenotazioni() {
   const { bookings } = useBookings()
+  const { struttura } = useStruttura()
   const [day, setDay] = useState(todayISO())
   const [showForm, setShowForm] = useState(false)
 
@@ -27,7 +28,7 @@ export default function Prenotazioni() {
   const presenti = useMemo(() => presentOn(bookings, day), [bookings, day])
 
   const occupate = presenti.length
-  const libere = UNITS.length - occupate
+  const libere = struttura.units.length - occupate
 
   return (
     <div className="pb-24">
@@ -154,6 +155,7 @@ function BookingCard({
   variant?: 'out'
   showRange?: boolean
 }) {
+  const { unitById } = useStruttura()
   const unit = unitById(b.unitId)
   const isApt = unit?.type === 'appartamento'
   const meta = STATUS_META[b.status]

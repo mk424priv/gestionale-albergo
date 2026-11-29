@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from 'react'
-import { CAMERE, APPARTAMENTI } from '../data/units'
+import { camereOf, appartamentiOf } from '../data/units'
+import { useStruttura } from '../store/struttura'
 import type { Booking, BookingStatus } from '../types'
 import { STATUS_META } from '../types'
 import { addDays, nights } from '../lib/dates'
@@ -14,6 +15,9 @@ const STATUSES: BookingStatus[] = ['confermata', 'opzione', 'in_attesa']
 
 export default function NuovaPrenotazione({ defaultDate, onClose }: Props) {
   const { bookings, addBooking } = useBookings()
+  const { struttura } = useStruttura()
+  const CAMERE = camereOf(struttura.units)
+  const APPARTAMENTI = appartamentiOf(struttura.units)
 
   const [unitId, setUnitId] = useState('')
   const [guestName, setGuestName] = useState('')
