@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import { useStruttura } from '../store/struttura'
+import { useAuth } from '../store/auth'
 import { camereOf, appartamentiOf } from '../data/units'
 
 interface MenuItem {
@@ -46,6 +47,7 @@ export default function AppLayout() {
   const [open, setOpen] = useState(false)
   const location = useLocation()
   const { struttura } = useStruttura()
+  const { modo, email, signOut } = useAuth()
   const title =
     TITLES[location.pathname] ??
     (location.pathname.startsWith('/albergo/checkin/') ? 'Check-in ospiti' : struttura.nome)
@@ -129,6 +131,18 @@ export default function AppLayout() {
               )
             })}
           </div>
+          {modo === 'server' && (
+            <button
+              onClick={signOut}
+              className="flex items-center gap-3 px-5 py-4 text-slate-500 border-t border-slate-100 active:bg-slate-100 text-left"
+            >
+              <span className="text-xl">🚪</span>
+              <span className="min-w-0">
+                Esci
+                <span className="block text-xs text-slate-400 truncate">{email}</span>
+              </span>
+            </button>
+          )}
         </nav>
       </div>
 

@@ -17,7 +17,7 @@ import { validaGruppo, validaOspite } from '../../lib/alloggiati/tracciato'
 function newOspite(tipo: TipoAlloggiato, guestName?: string): Ospite {
   const [nome = '', ...rest] = (guestName ?? '').trim().split(/\s+/)
   return {
-    id: 'os_' + Math.random().toString(36).slice(2, 10),
+    id: crypto.randomUUID(),
     tipo,
     cognome: rest.join(' '),
     nome,
