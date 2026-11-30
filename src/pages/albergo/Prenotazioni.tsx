@@ -16,6 +16,7 @@ import {
   presentOn,
 } from '../../store/bookings'
 import NuovaPrenotazione from '../../components/NuovaPrenotazione'
+import { Link } from 'react-router-dom'
 
 export default function Prenotazioni() {
   const { bookings } = useBookings()
@@ -192,6 +193,15 @@ function BookingCard({
           </p>
         )}
 
+        {variant !== 'out' && (
+          <Link
+            to={`/albergo/checkin/${b.id}`}
+            className="mr-3 inline-flex items-center gap-1 text-xs text-teal-600 font-medium mt-1"
+          >
+            🛂 Check-in ospiti{b.ospiti?.length ? ` (${b.ospiti.length})` : ''}
+            {b.alloggiati ? ' · inviata' : ''}
+          </Link>
+        )}
         {b.phone && (
           <a
             href={`tel:${b.phone}`}

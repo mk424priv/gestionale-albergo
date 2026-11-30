@@ -3,9 +3,10 @@ import { Link } from 'react-router-dom'
 import { useStruttura } from '../store/struttura'
 import { useBookings, checkInsOn, checkOutsOn, presentOn } from '../store/bookings'
 import { camereOf, appartamentiOf, type Unit } from '../data/units'
-import { formatLong, formatShort, nights, todayISO } from '../lib/dates'
+import { addDays, formatLong, formatShort, nights, todayISO } from '../lib/dates'
 import { roomDay, ROOM_STATUS_META, type RoomDay, type RoomStatus } from '../lib/roomStatus'
 import { STATUS_META } from '../types'
+import { daComunicare } from '../lib/alloggiati/giornata'
 
 /** "Camera 12" → "12", "Appartamento B" → "B". */
 function shortLabel(u: Unit): string {
@@ -30,6 +31,7 @@ export default function Dashboard() {
   const arrivi = checkInsOn(bookings, today).length
   const partenze = checkOutsOn(bookings, today).length
   const occupate = presentOn(bookings, today).length
+  const schedine = daComunicare(bookings, today) + daComunicare(bookings, addDays(today, -1))
   const totale = struttura.units.length
   const occupazione = totale ? Math.round((occupate / totale) * 100) : 0
 
@@ -87,16 +89,16 @@ export default function Dashboard() {
         <Tile icon="🧾" title="Spese" lines={['Uscite del mese', 'Spese fisse in arrivo']} soon />
         <Tile icon="🏛️" title="Tasse e debiti" lines={['F24 nei prossimi 30 giorni', 'Proiezione a fine anno']} soon />
         <Tile
-          to="/albergo/prenotazioni"
+          to="/adempimenti"
           icon="🛂"
           title="Adempimenti"
           lines={[
-            arrivi === 0
-              ? 'Nessun arrivo oggi'
-              : `${arrivi} ${arrivi === 1 ? 'arrivo' : 'arrivi'} da registrare`,
+            schedine === 0
+              ? 'Schedine in regola'
+              : `${schedine} ${schedine === 1 ? 'arrivo' : 'arrivi'} da comunicare alla Questura`,
             'Alloggiati Web, ISTAT, soggiorno',
           ]}
-          alert={arrivi > 0}
+          alert={schedine > 0}
         />
         <Tile icon="📈" title="Prezzi suggeriti" lines={['Notti da alzare o scontare', 'Prossimi 60 giorni']} soon />
       </div>
@@ -226,6 +228,14 @@ function RoomSheet({
               title={day.current.checkIn === todayISO() ? 'In arrivo oggi' : 'Ospite presente'}
               b={day.current}
             />
+          )}
+          {day.current?.checkIn === todayISO() && (
+            <Link
+              to={`/albergo/checkin/${day.current.id}`}
+              className="block text-center py-2.5 rounded-xl font-semibold text-teal-700 bg-teal-50 border border-teal-200"
+            >
+              Check-in ospiti {day.current.ospiti?.length ? `(${day.current.ospiti.length})` : ''}
+            </Link>
           )}
           {!day.current && !day.leaving && (
             <p className="text-sm text-slate-500">Nessun ospite oggi.</p>

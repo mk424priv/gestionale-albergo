@@ -85,6 +85,7 @@ interface BookingsContextValue {
   bookings: Booking[]
   addBooking: (b: Omit<Booking, 'id'>) => void
   removeBooking: (id: string) => void
+  updateBooking: (id: string, patch: Partial<Omit<Booking, 'id'>>) => void
 }
 
 const BookingsContext = createContext<BookingsContextValue | null>(null)
@@ -104,8 +105,12 @@ export function BookingsProvider({ children }: { children: ReactNode }) {
     setBookings((prev) => prev.filter((b) => b.id !== id))
   }
 
+  function updateBooking(id: string, patch: Partial<Omit<Booking, 'id'>>) {
+    setBookings((prev) => prev.map((b) => (b.id === id ? { ...b, ...patch } : b)))
+  }
+
   return (
-    <BookingsContext.Provider value={{ bookings, addBooking, removeBooking }}>
+    <BookingsContext.Provider value={{ bookings, addBooking, removeBooking, updateBooking }}>
       {children}
     </BookingsContext.Provider>
   )

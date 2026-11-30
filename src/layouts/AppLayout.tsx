@@ -23,6 +23,7 @@ const MENU: MenuGroup[] = [
       { to: '/albergo/prenotazioni', label: 'Prenotazioni', icon: '📅', modulo: 'albergo' },
       { to: '/albergo/incassi', label: 'Gestione Incassi', icon: '💶', modulo: 'albergo' },
       { to: '/albergo/magazzino', label: 'Magazzino Virtuale', icon: '📦', modulo: 'albergo' },
+      { to: '/adempimenti', label: 'Adempimenti (Alloggiati)', icon: '🛂', modulo: 'albergo' },
     ],
   },
   {
@@ -38,13 +39,16 @@ const TITLES: Record<string, string> = {
   '/albergo/magazzino': 'Magazzino Virtuale',
   '/ristorante': 'Ristorante',
   '/impostazioni': 'Impostazioni struttura',
+  '/adempimenti': 'Adempimenti',
 }
 
 export default function AppLayout() {
   const [open, setOpen] = useState(false)
   const location = useLocation()
   const { struttura } = useStruttura()
-  const title = TITLES[location.pathname] ?? struttura.nome
+  const title =
+    TITLES[location.pathname] ??
+    (location.pathname.startsWith('/albergo/checkin/') ? 'Check-in ospiti' : struttura.nome)
 
   const nCamere = camereOf(struttura.units).length
   const nApp = appartamentiOf(struttura.units).length

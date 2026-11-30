@@ -12,6 +12,8 @@ insieme **albergo** e **ristorante**: prenotazioni, incassi e magazzino.
 |------|-----------|-------|
 | 1 | Struttura app, menu hamburger, scelta Ristorante/Albergo | ✅ Fatto |
 | 1b | Dashboard con mappa camere, struttura configurabile (base multi-struttura) | ✅ Fatto |
+| 1c | Check-in ospiti e schedine Alloggiati Web (file .txt) | ✅ Fatto |
+| 1d | Invio automatico Alloggiati Web dal server, con ricevuta | ⬜ Da fare |
 | 2 | Prenotazioni: vista lista-per-giorno + nuova prenotazione | ✅ Fatto |
 | 3 | Gestione Incassi (spese ricorrenti + entrate/uscite) | ⏳ In corso |
 | 4 | Magazzino Virtuale (barcode/foto, acquisti ricorrenti) | ⬜ Da fare |
@@ -31,6 +33,18 @@ insieme **albergo** e **ristorante**: prenotazioni, incassi e magazzino.
   attività (albergo/ristorante) e l'elenco di camere e appartamenti con i
   posti letto. Nulla è più fisso nel codice: il prodotto può essere usato da
   altre strutture.
+
+### Check-in e Alloggiati Web (art. 109 TULPS)
+
+- **Check-in ospiti** da ogni prenotazione: tipo alloggiato (ospite singolo,
+  capofamiglia, capogruppo, familiare, membro del gruppo), dati anagrafici,
+  luogo di nascita, cittadinanza e documento, con la ricerca su Comuni e Stati
+  delle **tabelle ufficiali** del portale (da importare nelle Impostazioni).
+- Pagina **Adempimenti**: arrivi di oggi e di ieri con lo stato delle
+  schedine, e il **file .txt nel tracciato ufficiale** (168 caratteri per
+  riga) da caricare sul portale con "Invio file". Dopo il caricamento si
+  segnano come inviate, con il numero di protocollo della ricevuta.
+- La dashboard avvisa quando ci sono arrivi non ancora comunicati.
 
 ### Albergo
 
@@ -81,9 +95,11 @@ src/
   data/units.ts             # modello unità + configurazione iniziale (14 + 3)
   lib/dates.ts              # utility per le date
   lib/roomStatus.ts         # stato di una camera in un giorno (mappa dashboard)
+  lib/alloggiati/           # schedine Alloggiati Web: modello, tracciato .txt, tabelle
   types.ts                  # modello Booking + stati
   store/struttura.tsx       # dati della struttura configurabili (Context + localStorage)
   store/bookings.tsx        # store prenotazioni (Context + localStorage)
+  store/tabelle.tsx         # tabelle ufficiali Alloggiati (Comuni, Stati, documenti)
   layouts/AppLayout.tsx     # menu hamburger comune a tutte le sezioni
   components/               # componenti riutilizzabili (es. form prenotazione)
   pages/                    # Dashboard, Impostazioni, Ristorante, pagine Albergo

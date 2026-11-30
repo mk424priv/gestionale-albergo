@@ -2,6 +2,7 @@ import { useState, type ReactNode } from 'react'
 import { useStruttura, type Struttura } from '../store/struttura'
 import { useBookings } from '../store/bookings'
 import type { Unit, UnitType } from '../data/units'
+import TabelleAlloggiatiImport from '../components/TabelleAlloggiatiImport'
 
 // Regioni e province autonome: decidono il portale ISTAT da usare.
 const REGIONI = [
@@ -134,6 +135,8 @@ export default function Impostazioni() {
           </div>
         </Section>
       )}
+
+      {draft.moduli.albergo && <TabelleAlloggiatiImport />}
 
       {error && (
         <p className="text-sm text-red-600 bg-red-50 border border-red-200 rounded-xl px-3 py-2">{error}</p>
