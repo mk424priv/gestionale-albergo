@@ -104,3 +104,28 @@ src/
   components/               # componenti riutilizzabili (es. form prenotazione)
   pages/                    # Dashboard, Impostazioni, Ristorante, pagine Albergo
 ```
+
+## Server (Supabase)
+
+La cartella `supabase/` contiene il server, pronto ma non ancora collegato
+all'app (che per ora salva sul dispositivo):
+
+- `migrations/` — schema multi-struttura: strutture, membri con ruoli
+  (titolare, reception, cameriere, commercialista), unità, prenotazioni,
+  ospiti, invii e ricevute Alloggiati, tabelle ufficiali. Ogni tabella è
+  protetta da RLS: si vedono solo i dati della propria struttura, e i dati
+  personali degli ospiti solo da titolare e reception.
+- `functions/alloggiati/` — funzione server per Alloggiati Web (SOAP):
+  salva e verifica le credenziali (utente, password, WSKey nel Vault, mai sul
+  telefono), invia le schedine degli arrivi di oggi o di ieri, scarica e
+  archivia la ricevuta PDF, aggiorna le tabelle di Comuni, Stati e documenti.
+- `functions/_shared/alloggiati/` — tracciato a 168 caratteri, client SOAP e
+  parser delle tabelle, usati sia dal server sia dall'app.
+
+Messa in linea (una volta creato il progetto Supabase):
+
+```bash
+supabase link --project-ref <ref>
+supabase db push
+supabase functions deploy alloggiati
+```
