@@ -97,6 +97,9 @@ h1, h2, .font-display {
 .cc-badge { position: absolute; top: -8px; right: -8px; min-width: 24px; height: 24px; padding: 0 7px; border-radius: 99px;
   display: grid; place-items: center; font-size: 12px; font-weight: 800; background: #1f3a5f; color: #fff; box-shadow: 0 0 0 3px var(--color-crema); z-index: 2; }
 .cc-badge.u { background: linear-gradient(180deg, #f2b452, #e39a2f); color: #1f3a5f; box-shadow: 0 0 0 3px var(--color-crema), 0 0 16px 3px rgb(233 162 59 / 0.55); }
+.cc-nuova { border-radius: 18px; color: #1f3a5f; background: linear-gradient(160deg, #f6c46e, #e39a2f);
+  box-shadow: 0 0 26px -10px rgb(233 162 59 / 0.7), 0 12px 26px -16px rgb(31 58 95 / 0.35); transition: transform .15s ease; }
+.cc-nuova:hover { transform: translateY(-1px); }
 .cc-num { font-weight: 200; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; line-height: 1.05; }
 .cc-riga + .cc-riga { border-top: 1px solid var(--color-sabbia); }
 :root[data-theme='dark'] .cc-tile { background: linear-gradient(160deg, #16243a, #0e1828) padding-box, linear-gradient(160deg, rgb(255 255 255 / .16), rgb(255 255 255 / .03)) border-box; box-shadow: 0 16px 32px -20px rgb(0 0 0 / .8); }

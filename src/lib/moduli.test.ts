@@ -16,8 +16,9 @@ const run = (bookings: Booking[], s = struttura) =>
 describe('moduli', () => {
   it('elenca tutti i moduli, anche quelli in arrivo', () => {
     const m = run([])
-    expect(m).toHaveLength(14)
-    expect(m.find((x) => x.id === 'istat')?.stato).toBe('in_arrivo')
+    expect(m).toHaveLength(17)
+    expect(m.find((x) => x.id === 'istat')?.stato).toBe('attivo')
+    expect(m.find((x) => x.id === 'magazzino')?.stato).toBe('in_arrivo')
     expect(m.find((x) => x.id === 'ristorante')?.stato).toBe('spento')
   })
   it('assegna le notifiche al modulo giusto', () => {

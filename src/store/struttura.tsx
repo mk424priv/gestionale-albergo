@@ -33,9 +33,16 @@ export interface Struttura {
   units: Unit[]
   /** Regole dell'imposta di soggiorno del Comune. */
   imposta?: ConfigImposta
+  /** Tariffe stagionali per il prezzo suggerito. */
+  tariffe?: Tariffe
+  /** Pulizie: unitId → data dell'ultima volta che la camera è stata segnata pronta. */
+  pulite?: Record<string, string>
+  /** Consensi degli ospiti: chiave della scheda → consenso marketing e data dell'informativa. */
+  consensi?: Record<string, { marketing: boolean; informativaIl?: string }>
 }
 
 import type { ConfigImposta } from '../lib/imposta'
+import type { Tariffe } from '../lib/gestione'
 
 const STORAGE_KEY = 'gestionale.struttura.v1'
 

@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import {
   ArrowLeft, BedDouble, Moon, Sun, CalendarDays, ChartLine, LayoutDashboard, Menu, Package, Plus, Settings,
-  ShieldCheck, UtensilsCrossed, Wallet, X, type LucideIcon,
+  ShieldCheck, UtensilsCrossed, Wallet, X, GanttChart, Sparkles, UserRound, Tags, Receipt, BarChart3, Landmark, type LucideIcon,
 } from 'lucide-react'
 import { useStruttura } from '../store/struttura'
 import { useBookings } from '../store/bookings'
@@ -29,6 +29,13 @@ const VOCI: Voce[] = [
   { to: '/', label: 'Centro di controllo', breve: 'Controllo', icon: LayoutDashboard },
   { to: '/camere', label: 'Camere', breve: 'Camere', icon: BedDouble, modulo: 'albergo' },
   { to: '/albergo/prenotazioni', label: 'Prenotazioni', breve: 'Prenotazioni', icon: CalendarDays, modulo: 'albergo' },
+  { to: '/planning', label: 'Planning', breve: 'Planning', icon: GanttChart, modulo: 'albergo', larga: true },
+  { to: '/pulizie', label: 'Pulizie', breve: 'Pulizie', icon: Sparkles, modulo: 'albergo', barra: false },
+  { to: '/ospiti', label: 'Ospiti', breve: 'Ospiti', icon: UserRound, modulo: 'albergo', barra: false },
+  { to: '/tariffe', label: 'Tariffe', breve: 'Tariffe', icon: Tags, modulo: 'albergo', barra: false },
+  { to: '/ricevute', label: 'Ricevute', breve: 'Ricevute', icon: Receipt, modulo: 'albergo', barra: false },
+  { to: '/imposta', label: 'Imposta di soggiorno', breve: 'Imposta', icon: Landmark, modulo: 'albergo', barra: false },
+  { to: '/istat', label: 'ISTAT', breve: 'ISTAT', icon: BarChart3, modulo: 'albergo', barra: false },
   { to: '/albergo/incassi', label: 'Incassi', breve: 'Incassi', icon: Wallet, modulo: 'albergo', larga: true },
   { to: '/albergo/magazzino', label: 'Magazzino', breve: 'Magazzino', icon: Package, modulo: 'albergo', barra: false },
   { to: '/adempimenti', label: 'Adempimenti', breve: 'Adempimenti', icon: ShieldCheck, modulo: 'albergo' },
@@ -41,6 +48,12 @@ const TITOLI: Record<string, string> = {
   '/camere': 'Camere',
   '/andamento': 'Andamento',
   '/imposta': 'Imposta di soggiorno',
+  '/planning': 'Planning',
+  '/pulizie': 'Pulizie',
+  '/ospiti': 'Ospiti',
+  '/tariffe': 'Tariffe stagionali',
+  '/ricevute': 'Ricevute',
+  '/istat': 'ISTAT, movimento clienti',
   '/albergo/prenotazioni': 'Prenotazioni',
   '/albergo/incassi': 'Incassi',
   '/albergo/magazzino': 'Magazzino',

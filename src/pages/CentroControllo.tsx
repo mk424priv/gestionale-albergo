@@ -2,7 +2,7 @@ import { useMemo, useState, type ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
   BedDouble, Bot, CalendarDays, ChartLine, ClipboardCheck, FileText, Landmark, Package, Settings,
-  Sparkles, UserRound, UtensilsCrossed, Wallet, BarChart3, type LucideIcon,
+  Sparkles, UserRound, UtensilsCrossed, Wallet, BarChart3, GanttChart, Tags, Receipt, Plus, type LucideIcon,
 } from 'lucide-react'
 import { useStruttura, type Struttura } from '../store/struttura'
 import { useBookings } from '../store/bookings'
@@ -18,21 +18,25 @@ import { useMedia } from '../lib/useMedia'
 import Cruscotto, { type Quale } from '../components/centro/Cruscotto'
 import RoomPanel from '../components/centro/RoomPanel'
 import Pannello from '../components/centro/Pannello'
+import NuovaPrenotazione from '../components/NuovaPrenotazione'
+import { occupazioneDel, prezzoSuggerito, statoPulizie, TARIFFE_PREDEFINITE } from '../lib/gestione'
 
 const ICONE: Record<IdModulo, LucideIcon> = {
   camere: BedDouble, prenotazioni: CalendarDays, ospiti: UserRound, questura: FileText,
   adempimenti: ClipboardCheck, imposta: Landmark, istat: BarChart3, incassi: Wallet, pulizie: Sparkles,
   ristorante: UtensilsCrossed, magazzino: Package, andamento: ChartLine, impostazioni: Settings, agente: Bot,
+  planning: GanttChart, tariffe: Tags, ricevute: Receipt,
 }
 
-// Cornice intorno al pannello: 4 sopra, 3 a destra, 4 sotto, 3 a sinistra.
-const SOPRA: IdModulo[] = ['camere', 'prenotazioni', 'incassi', 'pulizie']
-const DESTRA: IdModulo[] = ['andamento', 'ospiti', 'istat']
-const SOTTO: IdModulo[] = ['ristorante', 'magazzino', 'agente', 'impostazioni']
+// Cornice intorno al pannello, angoli compresi: 6 sopra (il primo è "Nuova
+// prenotazione"), 3 a destra, 6 sotto, 3 a sinistra.
+const SOPRA: IdModulo[] = ['camere', 'planning', 'prenotazioni', 'incassi', 'pulizie']
+const DESTRA: IdModulo[] = ['andamento', 'ricevute', 'tariffe']
+const SOTTO: IdModulo[] = ['istat', 'ospiti', 'ristorante', 'magazzino', 'agente', 'impostazioni']
 const SINISTRA: IdModulo[] = ['questura', 'adempimenti', 'imposta']
 
 // Moduli senza una pagina propria: aprono un pannello di dettaglio.
-const PANNELLO: Partial<Record<IdModulo, Quale>> = { pulizie: 'pulizie' }
+const PANNELLO: Partial<Record<IdModulo, Quale>> = {}
 
 const DESCRIZIONE: Partial<Record<IdModulo, { breve: string; punti: string[]; lunga: string }>> = {
   ospiti: { breve: 'Anagrafica di chi ha soggiornato da te.', punti: ['Storico dei soggiorni', 'Consensi privacy'],
@@ -62,6 +66,7 @@ export default function CentroControllo() {
   const [pannello, setPannello] = useState<Quale | null>(null)
   const [info, setInfo] = useState<Modulo | null>(null)
   const [camera, setCamera] = useState<{ unitId: string; giorno: string } | null>(null)
+  const [nuova, setNuova] = useState(false)
 
   const copia = ultimaCopia()
   const moduli = useMemo(() => calcolaModuli({ bookings, struttura, today, tabellePronte: pronte, ultimaCopia: copia }), [bookings, struttura, today, pronte, copia])
@@ -95,16 +100,22 @@ export default function CentroControllo() {
       <div className="h-full w-full mx-auto max-w-[1800px] px-2.5 sm:px-5 py-2 sm:py-3.5 overflow-hidden">
         {cornice ? (
           <div className="h-full w-full grid gap-3 grid-cols-[minmax(13rem,15rem)_repeat(4,minmax(0,1fr))_minmax(13rem,15rem)] grid-rows-[5.4rem_repeat(3,minmax(0,1fr))_5.4rem]">
+            <div className="min-h-0 min-w-0" style={{ gridColumn: 1, gridRow: 1 }}>
+              <button onClick={() => setNuova(true)} className="cc-nuova w-full h-full flex items-center gap-3 px-3.5 py-2 text-left">
+                <span className="w-10 h-10 shrink-0 rounded-xl bg-white/25 flex items-center justify-center"><Plus size={22} strokeWidth={2.4} aria-hidden /></span>
+                <span className="min-w-0"><span className="block text-[14px] font-extrabold leading-tight">Nuova prenotazione</span><span className="block text-[11.5px] opacity-80 truncate">camera, date e prezzo</span></span>
+              </button>
+            </div>
             {SOPRA.map((id, i) => posto(id, i + 2, 1))}
             {DESTRA.map((id, i) => posto(id, 6, i + 2, true))}
-            {SOTTO.map((id, i) => posto(id, i + 2, 5))}
+            {SOTTO.map((id, i) => posto(id, i + 1, 5))}
             {SINISTRA.map((id, i) => posto(id, 1, i + 2, true))}
             <div className="col-start-2 col-end-6 row-start-2 row-end-5 min-h-0">{hub}</div>
           </div>
         ) : (
           <div className="h-full flex flex-col gap-2.5">
             <div className="flex-1 min-h-0">{hub}</div>
-            <nav aria-label="Moduli" className="shrink-0 grid grid-cols-4 sm:grid-cols-7 gap-x-2 gap-y-2.5 pt-1">
+            <nav aria-label="Moduli" className="shrink-0 max-h-[46%] overflow-y-auto grid grid-cols-4 sm:grid-cols-6 gap-x-2 gap-y-2.5 pt-3 pb-1 px-2.5 -mx-2.5">
               {moduli.map((m) => <Compatto key={m.id} m={m} onClick={() => apriModulo(m)} />)}
             </nav>
           </div>
@@ -115,6 +126,7 @@ export default function CentroControllo() {
         ristorante={struttura.moduli.ristorante} soloPannelli aperto={pannello} onAperto={setPannello}
         onSelect={(u, g) => setCamera({ unitId: u.id, giorno: g ?? today })} />
 
+      {nuova && <NuovaPrenotazione defaultDate={today} onClose={() => setNuova(false)} />}
       {info && (
         <Pannello icona={ICONE[info.id]} titolo={info.nome} sotto="Modulo in arrivo" onClose={() => setInfo(null)}>
           <p className="text-stone-600">{DESCRIZIONE[info.id]?.lunga ?? 'Questa funzione arriverà nelle prossime versioni.'}</p>
@@ -139,7 +151,14 @@ function useContenuti(struttura: Struttura, bs: Booking[], oggi: string, tabelle
     const aperti = bs.filter((b) => (b.prezzo ?? 0) > 0 && (b.prezzo ?? 0) > (b.incassato ?? 0))
     const dovuto = aperti.reduce((s, b) => s + (b.prezzo ?? 0), 0)
     const preso = aperti.reduce((s, b) => s + (b.incassato ?? 0), 0)
-    const pulire = bs.filter((b) => b.checkOut === oggi)
+    const pulizie = statoPulizie(units, bs, struttura.pulite ?? {}, oggi)
+    const libere = pulizie.filter((c) => c.stato !== 'occupata')
+    const pronte = libere.filter((c) => c.stato === 'pronta').length
+    const t = struttura.tariffe ?? TARIFFE_PREDEFINITE
+    const occ = (g: string) => occupazioneDel(bs, units.length, g)
+    const venerdi = settimana.find((g) => fromISO(g).getDay() === 5) ?? settimana[6]
+    const senzaRicevuta = bs.filter((b) => b.status !== 'opzione' && b.checkOut <= oggi && !b.ricevuta && b.prezzo != null)
+      .sort((x, y) => y.checkOut.localeCompare(x.checkOut))
     const voce = (ok: boolean, testo: string, stato: string) => ({ ok, testo, stato })
     const adempimenti = [
       voce(!!struttura.partitaIva, 'Partita IVA', struttura.partitaIva ? 'ok' : 'manca'),
@@ -159,7 +178,16 @@ function useContenuti(struttura: Struttura, bs: Booking[], oggi: string, tabelle
       ),
       prenotazioni: <Barre valori={settimana.map((g) => bs.filter((b) => b.checkIn === g).length)} oggi={0} compatte />,
       incassi: <Progresso v={dovuto ? preso / dovuto : 1} />,
-      pulizie: <Progresso v={pulire.length ? 0 : 1} ambra />,
+      pulizie: <Progresso v={libere.length ? pronte / libere.length : 1} ambra />,
+      planning: <Barre valori={settimana.map(occ)} oggi={0} compatte />,
+      ricevute: senzaRicevuta.length
+        ? <Righe righe={senzaRicevuta.slice(0, 3).map((b) => ({ tono: 'a', testo: b.guestName, valore: euro(b.prezzo ?? 0) }))} />
+        : <Righe righe={[{ tono: 'ok', testo: 'Tutte emesse', valore: '' }]} />,
+      tariffe: <Righe righe={[
+        { tono: 'n', testo: 'Camera stanotte', valore: euro(prezzoSuggerito(t, 'camera', oggi, occ(oggi)).prezzo) },
+        { tono: 'n', testo: 'Camera venerdì', valore: euro(prezzoSuggerito(t, 'camera', venerdi, occ(venerdi)).prezzo) },
+        { tono: 'n', testo: 'Appartamento stanotte', valore: euro(prezzoSuggerito(t, 'appartamento', oggi, occ(oggi)).prezzo) },
+      ]} />,
       questura: schedine.length
         ? <Righe righe={schedine.slice(0, 3).map((b) => ({ tono: b.checkIn === ieri ? 'c' : 'a', testo: `${b.guestName} · ${nome(b.unitId)}`, valore: b.checkIn === ieri ? 'ieri' : 'oggi' }))} />
         : <Righe righe={[{ tono: 'ok', testo: 'Tutto comunicato', valore: '' }]} />,
@@ -168,8 +196,6 @@ function useContenuti(struttura: Struttura, bs: Booking[], oggi: string, tabelle
         ? <Righe righe={[{ tono: 'n', testo: `${euro(cfg.tariffa)} a persona per notte`, valore: '' }, { tono: 'n', testo: cfg.maxNotti ? `fino a ${cfg.maxNotti} notti` : 'senza limite di notti', valore: '' }]} />
         : <Righe righe={[{ tono: 'a', testo: 'Tariffa del Comune', valore: 'manca' }, { tono: 'n', testo: 'Esenzioni e notti massime', valore: '' }]} />,
       andamento: <Barre valori={fatt} etichette={passati.map(giornoBreve)} oggi={6} />,
-      ospiti: <Righe righe={DESCRIZIONE.ospiti!.punti.map((p) => ({ tono: 'n', testo: p, valore: '' }))} />,
-      istat: <Righe righe={DESCRIZIONE.istat!.punti.map((p) => ({ tono: 'n', testo: p, valore: '' }))} />,
     }
   }, [struttura, bs, oggi, tabelle])
 }

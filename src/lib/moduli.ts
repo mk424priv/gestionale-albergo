@@ -5,6 +5,7 @@ import { calcolaAvvisi, type Tono } from './avvisi'
 import { daComunicare } from './alloggiati/giornata'
 import { euro, intervallo, percento, statistiche } from './periodo'
 import { calcolaImposta } from './imposta'
+import { statoPulizie } from './gestione'
 
 /**
  * Registro unico dei moduli del gestionale. Ogni modulo dichiara qui il suo
@@ -15,6 +16,7 @@ import { calcolaImposta } from './imposta'
 export type IdModulo =
   | 'camere' | 'prenotazioni' | 'ospiti' | 'questura' | 'adempimenti' | 'imposta' | 'istat'
   | 'incassi' | 'pulizie' | 'ristorante' | 'magazzino' | 'andamento' | 'impostazioni' | 'agente'
+  | 'planning' | 'tariffe' | 'ricevute'
 
 export type StatoModulo = 'attivo' | 'in_arrivo' | 'spento'
 
@@ -85,7 +87,15 @@ export function calcolaModuli({ bookings, struttura, today, tabellePronte, ultim
   }
   if (partenze.length > 0) {
     notifiche.push({ id: 'partenze-oggi', modulo: 'camere', tono: 'info', titolo: `${plurale(partenze.length, 'partenza', 'partenze')} oggi`, testo: elenco(partenze), to: '/camere', azione: 'Apri le camere' })
-    notifiche.push({ id: 'pulizie-oggi', modulo: 'pulizie', tono: 'attenzione', titolo: `${plurale(partenze.length, 'camera', 'camere')} da preparare`, testo: 'Dopo le partenze di oggi le camere vanno pulite prima dei nuovi arrivi.', azione: 'Vedi le camere' })
+  }
+  const daPulire = statoPulizie(units, bookings, struttura.pulite ?? {}, today).filter((c) => c.stato === 'da_pulire')
+  const urgentiPulizie = daPulire.filter((c) => c.arrivo).length
+  if (daPulire.length > 0) {
+    notifiche.push({ id: 'pulizie-oggi', modulo: 'pulizie', tono: urgentiPulizie > 0 ? 'attenzione' : 'info', titolo: `${plurale(daPulire.length, 'camera', 'camere')} da pulire`, testo: urgentiPulizie > 0 ? `${plurale(urgentiPulizie, 'ha', 'hanno')} un arrivo oggi: puliscile per prime.` : 'Segnale come pronte quando sono pulite.', to: '/pulizie', azione: 'Apri la lista' })
+  }
+  const senzaRicevuta = bookings.filter((b) => b.status !== 'opzione' && b.checkOut <= today && b.checkOut > addDays(today, -7) && !b.ricevuta && b.prezzo != null).length
+  if (senzaRicevuta > 0) {
+    notifiche.push({ id: 'ricevute', modulo: 'ricevute', tono: 'info', titolo: `${plurale(senzaRicevuta, 'ricevuta', 'ricevute')} da emettere`, testo: 'Soggiorni conclusi negli ultimi 7 giorni senza ricevuta.', to: '/ricevute', azione: 'Emetti' })
   }
 
   const { da, a } = intervallo({ vista: 'mese', ref: today })
@@ -119,13 +129,16 @@ export function calcolaModuli({ bookings, struttura, today, tabellePronte, ultim
   const base: Omit<Modulo, 'notifiche'>[] = [
     { id: 'camere', nome: 'Camere', stato: albergo ? 'attivo' : 'spento', valore: `${occupate}/${units.length}`, sotto: 'occupate stanotte', to: '/camere' },
     { id: 'prenotazioni', nome: 'Prenotazioni', stato: albergo ? 'attivo' : 'spento', valore: String(prossimi7), sotto: 'arrivi nei prossimi 7 giorni', to: '/albergo/prenotazioni' },
-    { id: 'ospiti', nome: 'Ospiti', stato: 'in_arrivo', valore: String(ospitiRegistrati), sotto: 'registrati in casa' },
+    { id: 'ospiti', nome: 'Ospiti', stato: 'attivo', valore: String(ospitiRegistrati), sotto: 'registrati in casa', to: '/ospiti' },
     { id: 'questura', nome: 'Questura', stato: albergo ? 'attivo' : 'spento', valore: String(schedine), sotto: schedine === 0 ? 'tutto comunicato' : 'schedine da inviare', to: '/adempimenti' },
     { id: 'adempimenti', nome: 'Adempimenti', stato: 'attivo', valore: '', sotto: 'P. IVA, CIN, scadenze', to: '/impostazioni' },
     { id: 'imposta', nome: 'Imposta di soggiorno', stato: albergo ? 'attivo' : 'spento', valore: imposta ? euro(imposta.totale) : '', sotto: imposta ? `dovuta per ${nomeMese}` : 'da impostare', to: '/imposta' },
-    { id: 'istat', nome: 'ISTAT', stato: 'in_arrivo', valore: '', sotto: 'movimento clienti' },
+    { id: 'istat', nome: 'ISTAT', stato: albergo ? 'attivo' : 'spento', valore: '', sotto: `movimento di ${nomeMese}`, to: '/istat' },
     { id: 'incassi', nome: 'Incassi', stato: albergo ? 'attivo' : 'spento', valore: euro(saldi), sotto: 'da incassare', to: '/albergo/incassi' },
-    { id: 'pulizie', nome: 'Pulizie', stato: albergo ? 'attivo' : 'spento', valore: String(partenze.length), sotto: 'camere da preparare' },
+    { id: 'pulizie', nome: 'Pulizie', stato: albergo ? 'attivo' : 'spento', valore: String(daPulire.length), sotto: 'camere da pulire', to: '/pulizie' },
+    { id: 'planning', nome: 'Planning', stato: albergo ? 'attivo' : 'spento', valore: '', sotto: 'camere e date a colpo d’occhio', to: '/planning' },
+    { id: 'tariffe', nome: 'Tariffe', stato: albergo ? 'attivo' : 'spento', valore: '', sotto: struttura.tariffe ? `${struttura.tariffe.stagioni.length} stagioni impostate` : 'prezzo suggerito', to: '/tariffe' },
+    { id: 'ricevute', nome: 'Ricevute', stato: albergo ? 'attivo' : 'spento', valore: String(senzaRicevuta), sotto: 'da emettere', to: '/ricevute' },
     { id: 'ristorante', nome: 'Ristorante', stato: ristorante ? 'in_arrivo' : 'spento', valore: '', sotto: ristorante ? 'coperti, cassa, HACCP' : 'non attivo', to: '/ristorante' },
     { id: 'magazzino', nome: 'Magazzino', stato: 'in_arrivo', valore: '', sotto: 'scorte e acquisti', to: '/albergo/magazzino' },
     { id: 'andamento', nome: 'Andamento', stato: 'attivo', valore: euro(mese.fatturato), sotto: `fatturato di ${nomeMese} · ${percento(mese.occupazione)}`, to: '/andamento' },

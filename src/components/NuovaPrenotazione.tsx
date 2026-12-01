@@ -5,6 +5,7 @@ import type { Booking, BookingStatus } from '../types'
 import { STATUS_META } from '../types'
 import { addDays, nights } from '../lib/dates'
 import { useBookings, hasOverlap } from '../store/bookings'
+import { occupazioneDel, TARIFFE_PREDEFINITE, totaleSuggerito } from '../lib/gestione'
 
 interface Props {
   defaultDate: string
@@ -37,6 +38,10 @@ export default function NuovaPrenotazione({ defaultDate, onClose, booking, unitI
   const [error, setError] = useState('')
 
   const n = nights(checkIn, checkOut)
+  const unita = struttura.units.find((u) => u.id === unitId)
+  const suggerito = unita && n > 0 && n <= 60
+    ? totaleSuggerito(struttura.tariffe ?? TARIFFE_PREDEFINITE, unita.type, checkIn, checkOut, (g) => occupazioneDel(bookings, struttura.units.length, g))
+    : null
 
   function submit(e: React.FormEvent) {
     e.preventDefault()
@@ -185,6 +190,14 @@ export default function NuovaPrenotazione({ defaultDate, onClose, booking, unitI
               <input type="number" inputMode="decimal" min={0} step="0.01" value={incassato} onChange={(e) => setIncassato(e.target.value)} placeholder="caparra o saldo" className="input" />
             </Field>
           </div>
+          {suggerito != null && (
+            <p className="-mt-1 text-sm text-stone-500 flex flex-wrap items-center gap-2">
+              Prezzo suggerito per {n} {n === 1 ? 'notte' : 'notti'}: <strong className="text-marca">{suggerito.toLocaleString('it-IT', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 })}</strong>
+              {String(suggerito) !== prezzo && (
+                <button type="button" onClick={() => setPrezzo(String(suggerito))} className="h-8 px-3 rounded-full border border-sabbia text-xs font-bold text-marca hover:bg-notte-50">Usa questo prezzo</button>
+              )}
+            </p>
+          )}
 
           {/* Note */}
           <Field label="Note">

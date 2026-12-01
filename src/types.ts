@@ -25,6 +25,8 @@ export interface Booking {
   ospiti?: Ospite[]
   /** Stato della comunicazione alla Questura. */
   alloggiati?: AlloggiatiInvio
+  /** Ricevuta emessa per il soggiorno. */
+  ricevuta?: { numero: number; anno: number; data: string; totale: number }
 }
 
 export interface AlloggiatiInvio {
