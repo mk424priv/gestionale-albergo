@@ -22,6 +22,9 @@
   /* Ambra: accento caldo per azioni principali e numeri da notare. */
   --color-ambra: #e9a23b;
   --color-crema: #fbf7f1;
+
+  /* Testo secondario: più scuro del default per restare leggibile (WCAG AA) sul fondo crema. */
+  --color-stone-500: #6b645c;
   --color-sabbia: #ede3d3;
 }
 
@@ -67,4 +70,20 @@ h1, h2, .font-display {
   font-variant-numeric: tabular-nums;
   font-weight: 800;
   letter-spacing: -0.02em;
+}
+
+/* Focus da tastiera ben visibile su fondo chiaro e sulla barra blu. */
+:focus-visible {
+  outline: 2px solid var(--color-ambra);
+  outline-offset: 2px;
+}
+
+/* Chi riduce le animazioni nelle impostazioni del sistema non vede spostamenti. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    transition-duration: 1ms !important;
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+  }
+  .hover\:-translate-y-px:hover { transform: none; }
 }

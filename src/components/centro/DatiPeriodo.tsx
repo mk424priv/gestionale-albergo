@@ -29,11 +29,11 @@ export default function DatiPeriodo({ periodo, stat, units, bookings, onSelect, 
       {periodo.vista === 'mese' && <Timeline periodo={periodo} units={units} bookings={bookings} onSelect={onSelect} />}
       {periodo.vista === 'anno' && <Mesi periodo={periodo} units={units} bookings={bookings} onPeriodo={onPeriodo} />}
 
-      <h3 className="mt-5 mb-2 text-xs font-bold uppercase tracking-wider text-stone-400">Dettaglio per camera</h3>
+      <h3 className="mt-5 mb-2 text-xs font-bold uppercase tracking-wider text-stone-500">Dettaglio per camera</h3>
       <div className="overflow-x-auto -mx-1">
         <table className="w-full text-sm min-w-[34rem]">
           <thead>
-            <tr className="text-left text-xs text-stone-400">
+            <tr className="text-left text-xs text-stone-500">
               <th className="px-2 py-1.5 font-semibold">Unità</th>
               <th className="px-2 py-1.5 font-semibold text-right">Notti</th>
               <th className="px-2 py-1.5 font-semibold text-right">Occupaz.</th>
@@ -97,7 +97,7 @@ function Timeline({ periodo, units, bookings, onSelect }: {
           const d = fromISO(g)
           const fest = d.getDay() === 0 || d.getDay() === 6
           return (
-            <div key={g} className={`text-center py-0.5 num ${fest ? 'text-rose-500' : 'text-stone-400'}`}>
+            <div key={g} className={`text-center py-0.5 num ${fest ? 'text-rose-500' : 'text-stone-500'}`}>
               {d.getDate()}
             </div>
           )
@@ -156,7 +156,7 @@ function Mesi({ periodo, units, bookings, onPeriodo }: {
             <div className="w-3.5 rounded-t bg-amber-400 group-hover:bg-amber-500" style={{ height: `${Math.max((m.s.fatturato / maxF) * 100, 2)}%` }} title={`Fatturato ${euro(m.s.fatturato)}`} />
           </div>
           <p className="mt-1 text-xs font-semibold text-stone-600 capitalize">{m.nome}</p>
-          <p className="text-[10px] num text-stone-400">{percento(m.s.occupazione)}</p>
+          <p className="text-[10px] num text-stone-500">{percento(m.s.occupazione)}</p>
         </button>
       ))}
       <p className="col-span-full flex gap-4 text-[11px] text-stone-500">

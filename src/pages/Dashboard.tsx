@@ -55,7 +55,7 @@ export default function Dashboard() {
   return (
     <div className="h-full mx-auto w-full max-w-[1800px] px-2.5 sm:px-6 py-2 sm:py-4 flex flex-col gap-2 sm:gap-3.5 overflow-hidden">
       <div className="flex items-center gap-2 sm:gap-3">
-        <h1 className="hidden xl:block text-[26px] text-notte-700 mr-auto">{saluto()}, ecco la giornata</h1>
+        <p className="hidden xl:block font-display text-[26px] text-notte-700 mr-auto">{saluto()}, ecco la giornata</p>
         <button onClick={() => setDay(addDays(day, -1))} aria-label="Giorno precedente" className={freccia}>
           <ChevronLeft size={20} aria-hidden />
         </button>

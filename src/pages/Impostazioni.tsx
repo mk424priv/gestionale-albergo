@@ -123,7 +123,7 @@ export default function Impostazioni() {
                   <option value="appartamento">Appart.</option>
                 </select>
                 <input aria-label="Posti letto" title="Posti letto" type="number" min={1} max={20} className="input !py-2 !px-2 text-center" value={u.postiLetto} onChange={(e) => setUnit(u.id, { postiLetto: Number(e.target.value) })} />
-                <button type="button" onClick={() => removeUnit(u.id)} aria-label={`Elimina ${u.label}`} className="p-2 rounded-lg text-stone-400 hover:text-red-700 active:bg-stone-100" title="Elimina">
+                <button type="button" onClick={() => removeUnit(u.id)} aria-label={`Elimina ${u.label}`} className="p-2 rounded-lg text-stone-500 hover:text-red-700 active:bg-stone-100" title="Elimina">
                   <Trash2 size={18} aria-hidden />
                 </button>
               </div>
@@ -177,7 +177,7 @@ function Toggle({ label, checked, onChange }: { label: string; checked: boolean;
   return (
     <label className="flex items-center justify-between rounded-xl border border-stone-200 bg-white px-4 py-3">
       <span className="text-stone-700">{label}</span>
-      <input type="checkbox" className="w-5 h-5 accent-notte-600" checked={checked} onChange={(e) => onChange(e.target.checked)} />
+      <input type="checkbox" className="w-6 h-6 accent-notte-600" checked={checked} onChange={(e) => onChange(e.target.checked)} />
     </label>
   )
 }

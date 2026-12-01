@@ -168,7 +168,7 @@ function OspiteForm({
           <span className="text-[11px] px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200">{errori.length} dati mancanti</span>
         )}
         {onRemove && (
-          <button type="button" onClick={onRemove} className="ml-auto text-xs text-stone-400 active:text-red-600">Rimuovi</button>
+          <button type="button" onClick={onRemove} className="ml-auto text-xs text-stone-500 active:text-red-600">Rimuovi</button>
         )}
       </div>
 

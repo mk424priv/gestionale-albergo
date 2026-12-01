@@ -79,7 +79,7 @@ export default function Adempimenti() {
             {l}
           </button>
         ))}
-        <input type="date" className="input !w-auto" value={day} onChange={(e) => e.target.value && setDay(e.target.value)} />
+        <input type="date" aria-label="Scegli il giorno degli arrivi" className="input !w-auto" value={day} onChange={(e) => e.target.value && setDay(e.target.value)} />
       </div>
       <p className="text-sm font-semibold text-stone-600">Arrivi di {formatLong(day).toLowerCase()}</p>
 
@@ -90,7 +90,7 @@ export default function Adempimenti() {
       )}
 
       {arrivi.length === 0 ? (
-        <p className="text-sm text-stone-400 italic">Nessun arrivo in questa data.</p>
+        <p className="text-sm text-stone-500 italic">Nessun arrivo in questa data.</p>
       ) : (
         <div className="space-y-2">
           {arrivi.map(({ booking: b, stato, problemi }) => (
@@ -113,12 +113,12 @@ export default function Adempimenti() {
               )}
               <div className="mt-2 flex gap-3 text-sm">
                 {stato !== 'inviata' && (
-                  <Link to={`/albergo/checkin/${b.id}`} className="text-notte-600 font-medium">
+                  <Link to={`/albergo/checkin/${b.id}`} className="inline-flex items-center min-h-7 text-notte-600 font-medium">
                     {stato === 'senza_ospiti' ? 'Registra ospiti' : 'Apri check-in'}
                   </Link>
                 )}
                 {stato === 'inviata' && (
-                  <button onClick={() => updateBooking(b.id, { alloggiati: undefined })} className="text-stone-400">
+                  <button onClick={() => updateBooking(b.id, { alloggiati: undefined })} className="text-stone-500">
                     Annulla segnalazione di invio
                   </button>
                 )}
@@ -159,7 +159,7 @@ export default function Adempimenti() {
         </button>
       )}
 
-      <p className="text-xs text-stone-400">
+      <p className="text-xs text-stone-500">
         L'invio automatico, senza passare dal portale, arriverà con il server.
       </p>
     </div>

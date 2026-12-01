@@ -59,7 +59,7 @@ export default function LuogoPicker({ luoghi, value, label, placeholder, onChang
                 className="w-full text-left px-3 py-2 text-sm active:bg-stone-100 hover:bg-stone-50"
               >
                 {l.descrizione}
-                {l.provincia && <span className="text-stone-400"> ({l.provincia})</span>}
+                {l.provincia && <span className="text-stone-500"> ({l.provincia})</span>}
                 {l.soppresso && <span className="ml-1 text-[11px] text-amber-600">soppresso</span>}
               </button>
             </li>

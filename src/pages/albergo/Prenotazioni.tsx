@@ -124,12 +124,12 @@ function Section({
       <h2 className="flex items-center gap-2 text-sm font-bold text-stone-600 mb-2">
         <Icon size={18} className="text-notte-700" aria-hidden />
         {title}
-        <span className="ml-auto text-xs font-semibold text-stone-400 bg-stone-100 rounded-full px-2 py-0.5">
+        <span className="ml-auto text-xs font-semibold text-stone-500 bg-stone-100 rounded-full px-2 py-0.5">
           {count}
         </span>
       </h2>
       {count === 0 ? (
-        <p className="text-sm text-stone-400 italic px-1">{empty}</p>
+        <p className="text-sm text-stone-500 italic px-1">{empty}</p>
       ) : (
         <div className="space-y-2">{children}</div>
       )}
@@ -172,13 +172,13 @@ function BookingCard({
         <p className="text-sm text-stone-500">{unit?.label}</p>
 
         {showRange && (
-          <p className="text-xs text-stone-400 mt-0.5">
+          <p className="text-xs text-stone-500 mt-0.5">
             {formatShort(b.checkIn)} → {formatShort(b.checkOut)} ·{' '}
             {nights(b.checkIn, b.checkOut)} notti
           </p>
         )}
         {variant === 'out' && (
-          <p className="text-xs text-stone-400 mt-0.5">
+          <p className="text-xs text-stone-500 mt-0.5">
             Arrivato il {formatShort(b.checkIn)}
           </p>
         )}
@@ -186,7 +186,7 @@ function BookingCard({
         {variant !== 'out' && (
           <Link
             to={`/albergo/checkin/${b.id}`}
-            className="mr-3 inline-flex items-center gap-1 text-xs text-notte-600 font-medium mt-1"
+            className="mr-3 inline-flex items-center gap-1 min-h-7 text-xs text-notte-600 font-medium mt-1"
           >
             <IdCard size={14} aria-hidden /> Registra ospiti{b.ospiti?.length ? ` (${b.ospiti.length})` : ''}
             {b.alloggiati ? ' · inviata' : ''}
@@ -195,7 +195,7 @@ function BookingCard({
         {b.phone && (
           <a
             href={`tel:${b.phone}`}
-            className="inline-flex items-center gap-1 text-xs text-notte-600 font-medium mt-1"
+            className="inline-flex items-center gap-1 min-h-7 text-xs text-notte-600 font-medium mt-1"
           >
             <Phone size={14} aria-hidden /> {b.phone}
           </a>

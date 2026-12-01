@@ -155,7 +155,7 @@ export default function RoomPanel({ unit, day, onClose }: { unit: Unit; day: str
 function Sezione({ titolo, n, children }: { titolo: string; n?: number; children: React.ReactNode }) {
   return (
     <section>
-      <h3 className="text-xs font-bold uppercase tracking-wider text-stone-400 mb-2">
+      <h3 className="text-xs font-bold uppercase tracking-wider text-stone-500 mb-2">
         {titolo}{n ? ` · ${n}` : ''}
       </h3>
       <div className="space-y-2">{children}</div>
@@ -180,7 +180,7 @@ function Riga({ b, conferma, onModifica, onElimina, onAnnulla }: {
         <span className={`ml-auto shrink-0 text-[11px] font-medium px-2 py-0.5 rounded-full border ${st.chip}`}>{st.label}</span>
       </div>
       <p className="mt-1 text-xs text-stone-500">
-        {b.prezzo != null ? <>{euro(b.prezzo)} · {saldo > 0 ? <span className="text-amber-700 font-medium">da incassare {euro(saldo)}</span> : 'saldato'}</> : <span className="text-stone-400">Prezzo non indicato</span>}
+        {b.prezzo != null ? <>{euro(b.prezzo)} · {saldo > 0 ? <span className="text-amber-700 font-medium">da incassare {euro(saldo)}</span> : 'saldato'}</> : <span className="text-stone-500">Prezzo non indicato</span>}
         {b.phone && <> · <a href={`tel:${b.phone}`} className="text-notte-600">Tel. {b.phone}</a></>}
       </p>
       <div className="mt-2 flex flex-wrap gap-2 text-sm">

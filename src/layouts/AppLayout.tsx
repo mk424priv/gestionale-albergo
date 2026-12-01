@@ -111,20 +111,22 @@ export default function AppLayout() {
         )}
       </header>
 
+      <main className="flex-1 min-h-0 overflow-y-auto flex flex-col">
       {/* PC: titolo e Indietro nelle pagine interne */}
-      {!home && (
-        <div className="hidden xl:flex shrink-0 items-center gap-4 px-6 pt-4 max-w-6xl w-full mx-auto">
-          <button onClick={indietro}
-            className="h-10 px-4 rounded-full border border-sabbia bg-white text-notte-700 text-sm font-semibold flex items-center gap-1.5 hover:bg-notte-50">
-            <ArrowLeft size={18} aria-hidden />
-            Indietro
-          </button>
-          <h1 className="text-2xl text-notte-700">{titolo}</h1>
+        {!home && (
+          <div className="hidden xl:flex shrink-0 items-center gap-4 px-6 pt-4 max-w-6xl w-full mx-auto">
+            <button onClick={indietro}
+              className="h-10 px-4 rounded-full border border-sabbia bg-white text-notte-700 text-sm font-semibold flex items-center gap-1.5 hover:bg-notte-50">
+              <ArrowLeft size={18} aria-hidden />
+              Indietro
+            </button>
+            <h1 className="text-2xl text-notte-700">{titolo}</h1>
+          </div>
+        )}
+        {home && <h1 className="sr-only">Centro di controllo</h1>}
+        <div className="flex-1 min-h-0">
+          <Outlet />
         </div>
-      )}
-
-      <main className="flex-1 min-h-0 overflow-y-auto">
-        <Outlet />
       </main>
 
       {/* Telefono e tablet: barra delle voci in basso */}

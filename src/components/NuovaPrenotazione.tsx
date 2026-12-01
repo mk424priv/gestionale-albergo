@@ -85,7 +85,7 @@ export default function NuovaPrenotazione({ defaultDate, onClose, booking, unitI
             type="button"
             onClick={onClose}
             aria-label="Chiudi"
-            className="p-1.5 rounded-lg text-stone-400 active:bg-stone-100"
+            className="p-1.5 rounded-lg text-stone-500 active:bg-stone-100"
           >
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
               <path d="M18 6 6 18M6 6l12 12" />

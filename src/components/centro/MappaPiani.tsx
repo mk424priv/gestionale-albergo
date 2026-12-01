@@ -43,7 +43,7 @@ export default function MappaPiani({ units, bookings, day, onSelect, onAggiungi 
                 <Camera key={u.id} u={u} bookings={bookings} day={day} compatta={telefono} onClick={() => onSelect(u)} />
               ))}
               <button onClick={() => onAggiungi(piano)} aria-label={`Aggiungi una camera: ${nomePiano(piano)}`}
-                className="min-h-0 rounded-xl sm:rounded-2xl border-2 border-dashed border-sabbia text-stone-400 hover:text-notte-700 hover:border-notte-300 flex flex-col items-center justify-center gap-0.5 text-[10px] sm:text-xs font-semibold">
+                className="min-h-0 rounded-xl sm:rounded-2xl border-2 border-dashed border-sabbia text-stone-500 hover:text-notte-700 hover:border-notte-300 flex flex-col items-center justify-center gap-0.5 text-[10px] sm:text-xs font-semibold">
                 <Plus size={18} aria-hidden />
                 <span>Aggiungi</span>
               </button>
@@ -107,7 +107,7 @@ function Camera({ u, bookings, day, compatta, onClick }: { u: Unit; bookings: Bo
           <span className="num text-[15px] text-notte-700 leading-tight">{numero(u)}</span>
           <span className={`ml-auto text-[9px] font-extrabold uppercase px-1 rounded ${meta.pill}`}>{meta.label}</span>
         </span>
-        <span className={`shrink-0 text-[11.5px] font-bold truncate ${b ? 'text-[#1c2433]' : 'text-stone-400'}`}>
+        <span className={`shrink-0 text-[11.5px] font-bold truncate ${b ? 'text-[#1c2433]' : 'text-stone-500'}`}>
           {b ? cognome(b.guestName) : via ? cognome(via.guestName) : `${u.postiLetto} posti`}
         </span>
         <span className="shrink-0 text-[10px] text-stone-500 truncate">{b ? `fino al ${giorno(b.checkOut)}` : via ? 'parte oggi' : ''}</span>
@@ -125,7 +125,7 @@ function Camera({ u, bookings, day, compatta, onClick }: { u: Unit; bookings: Bo
         <span className={`ml-auto text-[11px] font-bold px-2 py-0.5 rounded-full whitespace-nowrap ${meta.pill}`}>{meta.label}</span>
       </span>
       {via && b && <span className="shrink-0 text-xs text-stone-500 truncate" title={`Parte oggi: ${via.guestName}`}>Parte: {via.guestName}</span>}
-      <span className={`shrink-0 text-sm font-bold truncate ${b || via ? 'text-[#1c2433]' : 'text-stone-400'}`} title={b?.guestName ?? via?.guestName}>
+      <span className={`shrink-0 text-sm font-bold truncate ${b || via ? 'text-[#1c2433]' : 'text-stone-500'}`} title={b?.guestName ?? via?.guestName}>
         {b ? b.guestName : via ? via.guestName : 'Nessun ospite'}
       </span>
       <span className="shrink-0 text-xs text-stone-500 truncate">{sotto}</span>

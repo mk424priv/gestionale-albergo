@@ -208,7 +208,7 @@ function Lista({ titolo, vuoto, children }: { titolo: string; vuoto: string; chi
   const vuota = Array.isArray(children) && children.length === 0
   return (
     <section>
-      <h3 className="text-xs font-bold uppercase tracking-wider text-stone-400 mb-2">{titolo}</h3>
+      <h3 className="text-xs font-bold uppercase tracking-wider text-stone-500 mb-2">{titolo}</h3>
       {vuota ? <p className="text-sm text-stone-500">{vuoto}</p> : <ul className="space-y-2">{children}</ul>}
     </section>
   )
@@ -253,7 +253,7 @@ function Andamento({ units, bookings, day, onClose, onSelect }: {
 function Numero({ e, v }: { e: string; v: ReactNode }) {
   return (
     <div className="rounded-2xl bg-white border border-stone-200 p-3">
-      <p className="text-[11px] font-bold uppercase tracking-wider text-stone-400">{e}</p>
+      <p className="text-[11px] font-bold uppercase tracking-wider text-stone-500">{e}</p>
       <p className="num text-xl text-stone-900">{v}</p>
     </div>
   )
