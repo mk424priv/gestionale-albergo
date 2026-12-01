@@ -34,31 +34,36 @@ export function roomDay(bookings: Booking[], unitId: string, day: string): RoomD
 
 export const ROOM_STATUS_META: Record<
   RoomStatus,
-  { label: string; cell: string; dot: string }
+  { label: string; cell: string; pill: string; dot: string }
 > = {
   libera: {
     label: 'Libera',
-    cell: 'bg-white border-slate-200 text-slate-500',
-    dot: 'bg-slate-300',
+    cell: 'bg-white border-sabbia',
+    pill: 'bg-[#ede6da] text-[#5b5040]',
+    dot: 'bg-[#cbbfae]',
   },
   occupata: {
     label: 'Occupata',
-    cell: 'bg-rose-50 border-rose-200 text-rose-700',
-    dot: 'bg-rose-500',
+    cell: 'bg-[#f4f7fb] border-[#c9d7ea]',
+    pill: 'bg-[#dce6f3] text-notte-700',
+    dot: 'bg-notte-700',
   },
   arrivo: {
-    label: 'In arrivo',
-    cell: 'bg-emerald-50 border-emerald-300 text-emerald-700',
-    dot: 'bg-emerald-500',
+    label: 'Arrivo',
+    cell: 'bg-[#f3faf5] border-[#bfe3cc]',
+    pill: 'bg-[#d8efe0] text-[#1e6b43]',
+    dot: 'bg-[#2f9e62]',
   },
   partenza: {
-    label: 'In partenza',
-    cell: 'bg-amber-50 border-amber-300 text-amber-700',
-    dot: 'bg-amber-500',
+    label: 'Partenza',
+    cell: 'bg-[#fff8ec] border-[#f2d7a6]',
+    pill: 'bg-[#fbe7c6] text-[#8a4b07]',
+    dot: 'bg-ambra',
   },
   cambio: {
     label: 'Cambio',
-    cell: 'bg-violet-50 border-violet-300 text-violet-700',
-    dot: 'bg-violet-500',
+    cell: 'bg-[#f9f5fc] border-[#dccdec]',
+    pill: 'bg-[#ebe1f5] text-[#5b3a86]',
+    dot: 'bg-[#7c5bb0]',
   },
 }

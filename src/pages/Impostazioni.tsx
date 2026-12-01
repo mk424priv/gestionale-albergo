@@ -2,6 +2,7 @@ import { useState, type ReactNode } from 'react'
 import { useStruttura, type Struttura } from '../store/struttura'
 import { useBookings } from '../store/bookings'
 import type { Unit, UnitType } from '../data/units'
+import { Trash2 } from 'lucide-react'
 import TabelleAlloggiatiImport from '../components/TabelleAlloggiatiImport'
 
 // Regioni e province autonome: decidono il portale ISTAT da usare.
@@ -101,7 +102,7 @@ export default function Impostazioni() {
         <Field label="CIN (codice identificativo nazionale)">
           <input className="input uppercase" placeholder="IT…" value={draft.cin ?? ''} onChange={(e) => set('cin', e.target.value.toUpperCase().trim() || undefined)} />
         </Field>
-        <p className="text-xs text-slate-500">
+        <p className="text-xs text-stone-500">
           Comune e Regione servono per l'imposta di soggiorno e per il portale ISTAT.
         </p>
       </Section>
@@ -122,16 +123,16 @@ export default function Impostazioni() {
                   <option value="appartamento">Appart.</option>
                 </select>
                 <input aria-label="Posti letto" title="Posti letto" type="number" min={1} max={20} className="input !py-2 !px-2 text-center" value={u.postiLetto} onChange={(e) => setUnit(u.id, { postiLetto: Number(e.target.value) })} />
-                <button type="button" onClick={() => removeUnit(u.id)} aria-label={`Elimina ${u.label}`} className="p-2 rounded-lg text-slate-400 active:bg-slate-100">
-                  🗑️
+                <button type="button" onClick={() => removeUnit(u.id)} aria-label={`Elimina ${u.label}`} className="p-2 rounded-lg text-stone-400 hover:text-red-700 active:bg-stone-100" title="Elimina">
+                  <Trash2 size={18} aria-hidden />
                 </button>
               </div>
             ))}
           </div>
-          <p className="text-xs text-slate-500">L'ultima colonna è il numero di posti letto.</p>
+          <p className="text-xs text-stone-500">L'ultima colonna è il numero di posti letto.</p>
           <div className="flex gap-2">
-            <button type="button" onClick={() => addUnit('camera')} className="flex-1 py-2 rounded-xl border border-slate-200 text-sm font-medium text-slate-600 active:bg-slate-100">+ Camera</button>
-            <button type="button" onClick={() => addUnit('appartamento')} className="flex-1 py-2 rounded-xl border border-slate-200 text-sm font-medium text-slate-600 active:bg-slate-100">+ Appartamento</button>
+            <button type="button" onClick={() => addUnit('camera')} className="flex-1 py-2 rounded-xl border border-stone-200 text-sm font-medium text-stone-600 active:bg-stone-100">+ Camera</button>
+            <button type="button" onClick={() => addUnit('appartamento')} className="flex-1 py-2 rounded-xl border border-stone-200 text-sm font-medium text-stone-600 active:bg-stone-100">+ Appartamento</button>
           </div>
         </Section>
       )}
@@ -142,10 +143,10 @@ export default function Impostazioni() {
         <p className="text-sm text-red-600 bg-red-50 border border-red-200 rounded-xl px-3 py-2">{error}</p>
       )}
 
-      <div className="fixed bottom-0 inset-x-0 bg-white border-t border-slate-100 px-5 py-4">
+      <div className="sticky bottom-0 z-10 bg-white border-t border-stone-100 px-5 py-4">
         <div className="max-w-md mx-auto flex items-center gap-3">
-          {saved && <span className="text-sm text-emerald-600">Salvato ✓</span>}
-          <button type="submit" className="ml-auto px-8 py-3 rounded-xl font-semibold text-white bg-teal-600 active:bg-teal-700">
+          {saved && <span className="text-sm text-emerald-600">Salvato</span>}
+          <button type="submit" className="ml-auto px-8 py-3 rounded-xl font-semibold text-white bg-notte-600 active:bg-notte-700">
             Salva
           </button>
         </div>
@@ -157,7 +158,7 @@ export default function Impostazioni() {
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="space-y-3">
-      <h2 className="text-sm font-bold text-slate-600">{title}</h2>
+      <h2 className="text-sm font-bold text-stone-600">{title}</h2>
       {children}
     </section>
   )
@@ -166,7 +167,7 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 function Field({ label, children }: { label: string; children: ReactNode }) {
   return (
     <label className="block">
-      <span className="block text-xs font-semibold text-slate-500 mb-1">{label}</span>
+      <span className="block text-xs font-semibold text-stone-500 mb-1">{label}</span>
       {children}
     </label>
   )
@@ -174,9 +175,9 @@ function Field({ label, children }: { label: string; children: ReactNode }) {
 
 function Toggle({ label, checked, onChange }: { label: string; checked: boolean; onChange: (v: boolean) => void }) {
   return (
-    <label className="flex items-center justify-between rounded-xl border border-slate-200 bg-white px-4 py-3">
-      <span className="text-slate-700">{label}</span>
-      <input type="checkbox" className="w-5 h-5 accent-teal-600" checked={checked} onChange={(e) => onChange(e.target.checked)} />
+    <label className="flex items-center justify-between rounded-xl border border-stone-200 bg-white px-4 py-3">
+      <span className="text-stone-700">{label}</span>
+      <input type="checkbox" className="w-5 h-5 accent-notte-600" checked={checked} onChange={(e) => onChange(e.target.checked)} />
     </label>
   )
 }

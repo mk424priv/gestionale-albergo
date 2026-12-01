@@ -15,22 +15,22 @@ export default function PeriodoBar({ periodo, onChange }: { periodo: Periodo; on
 
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <div className="inline-flex rounded-xl bg-slate-200/70 p-1" role="tablist">
+      <div className="inline-flex rounded-xl bg-stone-200/70 p-1" role="tablist">
         {VISTE.map(({ v, label }) => (
           <button key={v} role="tab" aria-selected={periodo.vista === v}
             onClick={() => onChange({ vista: v, ref: periodo.ref })}
-            className={`px-3.5 py-1.5 rounded-lg text-sm font-semibold ${periodo.vista === v ? 'bg-white text-teal-700 shadow-sm' : 'text-slate-500 hover:text-slate-700'}`}>
+            className={`px-3.5 py-1.5 rounded-lg text-sm font-semibold ${periodo.vista === v ? 'bg-white text-notte-700 shadow-sm' : 'text-stone-500 hover:text-stone-700'}`}>
             {label}
           </button>
         ))}
       </div>
 
-      <div className="inline-flex items-center gap-1 rounded-xl bg-white border border-slate-200 px-1 py-1">
-        <button onClick={() => onChange(spostaPeriodo(periodo, -1))} aria-label="Periodo precedente" className="p-1.5 rounded-lg text-slate-500 hover:bg-slate-100">
+      <div className="inline-flex items-center gap-1 rounded-xl bg-white border border-stone-200 px-1 py-1">
+        <button onClick={() => onChange(spostaPeriodo(periodo, -1))} aria-label="Periodo precedente" className="p-1.5 rounded-lg text-stone-500 hover:bg-stone-100">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round"><path d="m15 6-6 6 6 6" /></svg>
         </button>
-        <span className="px-2 min-w-[9rem] text-center text-sm font-bold text-slate-800 capitalize">{etichettaPeriodo(periodo)}</span>
-        <button onClick={() => onChange(spostaPeriodo(periodo, 1))} aria-label="Periodo successivo" className="p-1.5 rounded-lg text-slate-500 hover:bg-slate-100">
+        <span className="px-2 min-w-[9rem] text-center text-sm font-bold text-stone-800 capitalize">{etichettaPeriodo(periodo)}</span>
+        <button onClick={() => onChange(spostaPeriodo(periodo, 1))} aria-label="Periodo successivo" className="p-1.5 rounded-lg text-stone-500 hover:bg-stone-100">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round"><path d="m9 6 6 6-6 6" /></svg>
         </button>
       </div>
@@ -47,7 +47,7 @@ export default function PeriodoBar({ periodo, onChange }: { periodo: Periodo; on
       )}
 
       {!eOggi && (
-        <button onClick={() => onChange(periodoOggi(periodo.vista))} className="px-3 py-1.5 rounded-xl text-sm font-semibold text-teal-700 hover:bg-teal-50">
+        <button onClick={() => onChange(periodoOggi(periodo.vista))} className="px-3 py-1.5 rounded-xl text-sm font-semibold text-notte-700 hover:bg-notte-50">
           Oggi
         </button>
       )}

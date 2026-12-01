@@ -1,10 +1,28 @@
 @import 'tailwindcss';
-@import '@fontsource-variable/inter';
-@import '@fontsource-variable/plus-jakarta-sans';
+@import '@fontsource-variable/manrope';
+@import '@fontsource/fraunces/600.css';
 
 @theme {
-  --font-sans: 'Inter Variable', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-  --font-display: 'Plus Jakarta Sans Variable', 'Inter Variable', system-ui, sans-serif;
+  --font-sans: 'Manrope Variable', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-display: 'Fraunces', Georgia, serif;
+
+  /* Blu notte: colore principale del marchio (azioni, testo forte, menu). */
+  --color-notte-50: #f2f5fa;
+  --color-notte-100: #dce6f3;
+  --color-notte-200: #c9d7ea;
+  --color-notte-300: #9db3d1;
+  --color-notte-400: #6a88b3;
+  --color-notte-500: #3f6391;
+  --color-notte-600: #2c4d78;
+  --color-notte-700: #1f3a5f;
+  --color-notte-800: #182e4b;
+  --color-notte-900: #122239;
+  --color-notte-950: #0b1626;
+
+  /* Ambra: accento caldo per azioni principali e numeri da notare. */
+  --color-ambra: #e9a23b;
+  --color-crema: #fbf7f1;
+  --color-sabbia: #ede3d3;
 }
 
 html,
@@ -15,38 +33,38 @@ body,
 
 body {
   margin: 0;
-  background-color: #f8fafc;
+  background-color: var(--color-crema);
   -webkit-tap-highlight-color: transparent;
   font-family: var(--font-sans);
-  font-feature-settings: 'cv11', 'ss01';
   -webkit-font-smoothing: antialiased;
-  color: #0f172a;
+  color: #1c2433;
 }
 
 @layer components {
   .input {
     width: 100%;
     border-radius: 0.75rem;
-    border: 1px solid #e2e8f0; /* slate-200 */
+    border: 1px solid var(--color-sabbia);
     background: #fff;
     padding: 0.625rem 0.75rem;
     font-size: 0.95rem;
-    color: #1e293b; /* slate-800 */
+    color: #1c2433;
     outline: none;
   }
   .input:focus {
-    border-color: #0d9488; /* teal-600 */
-    box-shadow: 0 0 0 3px rgb(13 148 136 / 0.15);
+    border-color: var(--color-notte-600);
+    box-shadow: 0 0 0 3px rgb(31 58 95 / 0.15);
   }
 }
 
-h1, h2, h3, .font-display {
+h1, h2, .font-display {
   font-family: var(--font-display);
+  font-weight: 600;
   letter-spacing: -0.01em;
 }
 .num {
-  font-family: var(--font-display);
+  font-family: var(--font-sans);
   font-variant-numeric: tabular-nums;
-  font-weight: 700;
+  font-weight: 800;
   letter-spacing: -0.02em;
 }

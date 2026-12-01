@@ -21,19 +21,19 @@ export default function DatiPeriodo({ periodo, stat, units, bookings, onSelect, 
   onPeriodo: (p: Periodo) => void
 }) {
   return (
-    <section className="rounded-3xl bg-white border border-slate-200 shadow-sm p-4 sm:p-5">
-      <h2 className="text-lg font-extrabold text-slate-900">
+    <section className="rounded-3xl bg-white border border-stone-200 shadow-sm p-4 sm:p-5">
+      <h2 className="text-lg font-extrabold text-stone-900">
         {periodo.vista === 'giorno' ? 'Camere nel giorno' : periodo.vista === 'mese' ? 'Calendario del mese' : 'Andamento dell’anno'}
       </h2>
 
       {periodo.vista === 'mese' && <Timeline periodo={periodo} units={units} bookings={bookings} onSelect={onSelect} />}
       {periodo.vista === 'anno' && <Mesi periodo={periodo} units={units} bookings={bookings} onPeriodo={onPeriodo} />}
 
-      <h3 className="mt-5 mb-2 text-xs font-bold uppercase tracking-wider text-slate-400">Dettaglio per camera</h3>
+      <h3 className="mt-5 mb-2 text-xs font-bold uppercase tracking-wider text-stone-400">Dettaglio per camera</h3>
       <div className="overflow-x-auto -mx-1">
         <table className="w-full text-sm min-w-[34rem]">
           <thead>
-            <tr className="text-left text-xs text-slate-400">
+            <tr className="text-left text-xs text-stone-400">
               <th className="px-2 py-1.5 font-semibold">Unità</th>
               <th className="px-2 py-1.5 font-semibold text-right">Notti</th>
               <th className="px-2 py-1.5 font-semibold text-right">Occupaz.</th>
@@ -47,8 +47,8 @@ export default function DatiPeriodo({ periodo, stat, units, bookings, onSelect, 
             {stat.perUnita.map((s) => {
               const giorni = Math.max(stat.capacita / Math.max(units.length, 1), 1)
               return (
-                <tr key={s.unita.id} onClick={() => onSelect(s.unita)} className="border-t border-slate-100 cursor-pointer hover:bg-teal-50/60">
-                  <td className="px-2 py-2 font-semibold text-slate-800">{s.unita.label}</td>
+                <tr key={s.unita.id} onClick={() => onSelect(s.unita)} className="border-t border-stone-100 cursor-pointer hover:bg-notte-50/60">
+                  <td className="px-2 py-2 font-semibold text-stone-800">{s.unita.label}</td>
                   <td className="px-2 py-2 text-right num font-semibold">{s.notti}</td>
                   <td className="px-2 py-2 text-right num font-semibold">{percento(s.notti / giorni)}</td>
                   <td className="px-2 py-2 text-right num font-semibold">{s.arrivi}</td>
@@ -60,7 +60,7 @@ export default function DatiPeriodo({ periodo, stat, units, bookings, onSelect, 
             })}
           </tbody>
           <tfoot>
-            <tr className="border-t-2 border-slate-200 bg-slate-50 font-bold">
+            <tr className="border-t-2 border-stone-200 bg-stone-50 font-bold">
               <td className="px-2 py-2">Totale</td>
               <td className="px-2 py-2 text-right num">{stat.notti}</td>
               <td className="px-2 py-2 text-right num">{percento(stat.occupazione)}</td>
@@ -97,7 +97,7 @@ function Timeline({ periodo, units, bookings, onSelect }: {
           const d = fromISO(g)
           const fest = d.getDay() === 0 || d.getDay() === 6
           return (
-            <div key={g} className={`text-center py-0.5 num ${fest ? 'text-rose-500' : 'text-slate-400'}`}>
+            <div key={g} className={`text-center py-0.5 num ${fest ? 'text-rose-500' : 'text-stone-400'}`}>
               {d.getDate()}
             </div>
           )
@@ -106,8 +106,8 @@ function Timeline({ periodo, units, bookings, onSelect }: {
           <Fragment key={u.id} u={u} giorni={giorni} bookings={perUnita.get(u.id) ?? []} onSelect={onSelect} />
         ))}
       </div>
-      <p className="mt-2 flex flex-wrap gap-3 text-[11px] text-slate-500">
-        <Chiave c="bg-rose-400" t="Confermata" /><Chiave c="bg-sky-400" t="Opzione" /><Chiave c="bg-amber-400" t="In attesa" /><Chiave c="bg-slate-100 border border-slate-200" t="Libera" />
+      <p className="mt-2 flex flex-wrap gap-3 text-[11px] text-stone-500">
+        <Chiave c="bg-rose-400" t="Confermata" /><Chiave c="bg-sky-400" t="Opzione" /><Chiave c="bg-amber-400" t="In attesa" /><Chiave c="bg-stone-100 border border-stone-200" t="Libera" />
       </p>
     </div>
   )
@@ -116,12 +116,12 @@ function Timeline({ periodo, units, bookings, onSelect }: {
 function Fragment({ u, giorni, bookings, onSelect }: { u: Unit; giorni: string[]; bookings: Booking[]; onSelect: (u: Unit, g?: string) => void }) {
   return (
     <>
-      <button onClick={() => onSelect(u)} className="text-left text-xs font-semibold text-slate-700 truncate pr-1 hover:text-teal-700">{u.label}</button>
+      <button onClick={() => onSelect(u)} className="text-left text-xs font-semibold text-stone-700 truncate pr-1 hover:text-notte-700">{u.label}</button>
       {giorni.map((g) => {
         const b = bookings.find((x) => x.checkIn <= g && g < x.checkOut)
         return (
           <button key={g} onClick={() => onSelect(u, g)} title={b ? `${u.label} · ${b.guestName}` : `${u.label} · libera`}
-            className={`h-6 rounded-[3px] ${b ? COLORE_STATO[b.status] : 'bg-slate-100 hover:bg-slate-200'}`} aria-label={`${u.label} ${g}${b ? ': ' + b.guestName : ''}`} />
+            className={`h-6 rounded-[3px] ${b ? COLORE_STATO[b.status] : 'bg-stone-100 hover:bg-stone-200'}`} aria-label={`${u.label} ${g}${b ? ': ' + b.guestName : ''}`} />
         )
       })}
     </>
@@ -152,15 +152,15 @@ function Mesi({ periodo, units, bookings, onPeriodo }: {
       {mesi.map((m) => (
         <button key={m.da} onClick={() => onPeriodo({ vista: 'mese', ref: m.da })} className="group text-center">
           <div className="h-28 flex items-end justify-center gap-1">
-            <div className="w-3.5 rounded-t bg-teal-500 group-hover:bg-teal-600" style={{ height: `${Math.max(m.s.occupazione * 100, 2)}%` }} title={`Occupazione ${percento(m.s.occupazione)}`} />
+            <div className="w-3.5 rounded-t bg-notte-500 group-hover:bg-notte-600" style={{ height: `${Math.max(m.s.occupazione * 100, 2)}%` }} title={`Occupazione ${percento(m.s.occupazione)}`} />
             <div className="w-3.5 rounded-t bg-amber-400 group-hover:bg-amber-500" style={{ height: `${Math.max((m.s.fatturato / maxF) * 100, 2)}%` }} title={`Fatturato ${euro(m.s.fatturato)}`} />
           </div>
-          <p className="mt-1 text-xs font-semibold text-slate-600 capitalize">{m.nome}</p>
-          <p className="text-[10px] num text-slate-400">{percento(m.s.occupazione)}</p>
+          <p className="mt-1 text-xs font-semibold text-stone-600 capitalize">{m.nome}</p>
+          <p className="text-[10px] num text-stone-400">{percento(m.s.occupazione)}</p>
         </button>
       ))}
-      <p className="col-span-full flex gap-4 text-[11px] text-slate-500">
-        <Chiave c="bg-teal-500" t="Occupazione" /><Chiave c="bg-amber-400" t="Fatturato (in proporzione al mese migliore)" />
+      <p className="col-span-full flex gap-4 text-[11px] text-stone-500">
+        <Chiave c="bg-notte-500" t="Occupazione" /><Chiave c="bg-amber-400" t="Fatturato (in proporzione al mese migliore)" />
       </p>
     </div>
   )

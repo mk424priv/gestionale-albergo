@@ -47,8 +47,8 @@ export default function CheckIn() {
 
   if (!booking) {
     return (
-      <div className="p-6 text-center text-slate-500">
-        Prenotazione non trovata. <Link to="/albergo/prenotazioni" className="text-teal-600">Torna alle prenotazioni</Link>
+      <div className="p-6 text-center text-stone-500">
+        Prenotazione non trovata. <Link to="/albergo/prenotazioni" className="text-notte-600">Torna alle prenotazioni</Link>
       </div>
     )
   }
@@ -83,8 +83,8 @@ export default function CheckIn() {
   return (
     <div className="p-4 pb-28 max-w-md mx-auto space-y-4">
       <div>
-        <p className="font-bold text-slate-800">{booking.guestName}</p>
-        <p className="text-sm text-slate-500">
+        <p className="font-bold text-stone-800">{booking.guestName}</p>
+        <p className="text-sm text-stone-500">
           {unitById(booking.unitId)?.label} · {formatShort(booking.checkIn)} → {formatShort(booking.checkOut)} ·{' '}
           {nights(booking.checkIn, booking.checkOut)} notti
         </p>
@@ -108,7 +108,7 @@ export default function CheckIn() {
         />
       ))}
 
-      <button type="button" onClick={addOspite} className="w-full py-2.5 rounded-xl border border-dashed border-slate-300 text-sm font-medium text-slate-600 active:bg-slate-100">
+      <button type="button" onClick={addOspite} className="w-full py-2.5 rounded-xl border border-dashed border-stone-300 text-sm font-medium text-stone-600 active:bg-stone-100">
         + Aggiungi ospite
       </button>
 
@@ -118,21 +118,21 @@ export default function CheckIn() {
         </ul>
       )}
 
-      <p className="text-xs text-slate-500">
+      <p className="text-xs text-stone-500">
         I dati servono per la comunicazione obbligatoria alla Questura (art. 109 TULPS) e
         per le statistiche ISTAT. Non serve conservare copia del documento.
       </p>
 
-      <div className="fixed bottom-0 inset-x-0 bg-white border-t border-slate-100 px-5 py-4">
+      <div className="sticky bottom-0 z-10 bg-white border-t border-stone-100 px-5 py-4">
         <div className="max-w-md mx-auto flex items-center gap-3">
           <span className={`text-sm ${completi ? 'text-emerald-600' : 'text-amber-600'}`}>
-            {saved ? 'Salvato ✓ · ' : ''}
+            {saved ? 'Salvato · ' : ''}
             {completi ? 'Dati completi' : 'Dati incompleti'}
           </span>
-          <button type="button" onClick={() => navigate(-1)} className="ml-auto px-4 py-3 rounded-xl font-semibold text-slate-600 bg-slate-100 active:bg-slate-200">
+          <button type="button" onClick={() => navigate(-1)} className="ml-auto px-4 py-3 rounded-xl font-semibold text-stone-600 bg-stone-100 active:bg-stone-200">
             Indietro
           </button>
-          <button type="button" onClick={save} className="px-6 py-3 rounded-xl font-semibold text-white bg-teal-600 active:bg-teal-700">
+          <button type="button" onClick={save} className="px-6 py-3 rounded-xl font-semibold text-white bg-notte-600 active:bg-notte-700">
             Salva
           </button>
         </div>
@@ -159,16 +159,16 @@ function OspiteForm({
   const luoghiRilascio = useMemo(() => [...tabelle.comuni, ...tabelle.stati], [tabelle])
 
   return (
-    <section className="rounded-2xl bg-white border border-slate-200 p-4 space-y-3">
+    <section className="rounded-2xl bg-white border border-stone-200 p-4 space-y-3">
       <div className="flex items-center gap-2">
-        <p className="font-semibold text-slate-700">Ospite {index + 1}</p>
+        <p className="font-semibold text-stone-700">Ospite {index + 1}</p>
         {errori.length === 0 ? (
           <span className="text-[11px] px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">completo</span>
         ) : (
           <span className="text-[11px] px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200">{errori.length} dati mancanti</span>
         )}
         {onRemove && (
-          <button type="button" onClick={onRemove} className="ml-auto text-xs text-slate-400 active:text-red-600">Rimuovi</button>
+          <button type="button" onClick={onRemove} className="ml-auto text-xs text-stone-400 active:text-red-600">Rimuovi</button>
         )}
       </div>
 
@@ -191,7 +191,7 @@ function OspiteForm({
         <Field label="Sesso">
           <div className="flex gap-2">
             {(['M', 'F'] as const).map((s) => (
-              <button key={s} type="button" onClick={() => onChange({ sesso: s })} className={`flex-1 py-2.5 rounded-xl border text-sm font-medium ${o.sesso === s ? 'bg-teal-50 text-teal-700 border-teal-300' : 'bg-white text-slate-500 border-slate-200'}`}>
+              <button key={s} type="button" onClick={() => onChange({ sesso: s })} className={`flex-1 py-2.5 rounded-xl border text-sm font-medium ${o.sesso === s ? 'bg-notte-50 text-notte-700 border-notte-300' : 'bg-white text-stone-500 border-stone-200'}`}>
                 {s}
               </button>
             ))}
@@ -202,10 +202,10 @@ function OspiteForm({
         </Field>
       </div>
 
-      <label className="flex items-center gap-2 text-sm text-slate-600">
+      <label className="flex items-center gap-2 text-sm text-stone-600">
         <input
           type="checkbox"
-          className="w-4 h-4 accent-teal-600"
+          className="w-4 h-4 accent-notte-600"
           checked={natoInItalia}
           onChange={(e) =>
             onChange(
@@ -248,8 +248,8 @@ function OspiteForm({
       </Field>
 
       {conDocumento && (
-        <div className="space-y-3 border-t border-slate-100 pt-3">
-          <p className="text-xs font-semibold text-slate-500">Documento d'identità</p>
+        <div className="space-y-3 border-t border-stone-100 pt-3">
+          <p className="text-xs font-semibold text-stone-500">Documento d'identità</p>
           <Field label="Tipo di documento">
             <select
               className="input"
@@ -288,7 +288,7 @@ function OspiteForm({
 function Field({ label, children }: { label: string; children: ReactNode }) {
   return (
     <label className="block">
-      <span className="block text-xs font-semibold text-slate-500 mb-1">{label}</span>
+      <span className="block text-xs font-semibold text-stone-500 mb-1">{label}</span>
       {children}
     </label>
   )

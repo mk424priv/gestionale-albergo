@@ -47,8 +47,8 @@ export default function TabelleAlloggiatiImport() {
 
   return (
     <section className="space-y-3">
-      <h2 className="text-sm font-bold text-slate-600">Tabelle Alloggiati Web</h2>
-      <p className="text-xs text-slate-500">
+      <h2 className="text-sm font-bold text-stone-600">Tabelle Alloggiati Web</h2>
+      <p className="text-xs text-stone-500">
         Scarica dal portale Alloggiati Web (Supporto tecnico, Tabelle) i file dei luoghi
         (Comuni e Stati) e dei tipi di documento, e caricali qui. Servono per il check-in.
       </p>
@@ -67,16 +67,16 @@ export default function TabelleAlloggiatiImport() {
 
 function Count({ n, label }: { n: number; label: string }) {
   return (
-    <div className={`rounded-xl border py-2 ${n ? 'border-slate-200 bg-white' : 'border-amber-200 bg-amber-50'}`}>
-      <p className="font-bold text-slate-800">{n}</p>
-      <p className="text-[11px] text-slate-500">{label}</p>
+    <div className={`rounded-xl border py-2 ${n ? 'border-stone-200 bg-white' : 'border-amber-200 bg-amber-50'}`}>
+      <p className="font-bold text-stone-800">{n}</p>
+      <p className="text-[11px] text-stone-500">{label}</p>
     </div>
   )
 }
 
 function FileButton({ label, multiple, onFiles }: { label: string; multiple?: boolean; onFiles: (f: FileList | null) => void }) {
   return (
-    <label className="block w-full text-center py-2.5 rounded-xl border border-slate-200 bg-white text-sm font-medium text-slate-600 active:bg-slate-100 cursor-pointer">
+    <label className="block w-full text-center py-2.5 rounded-xl border border-stone-200 bg-white text-sm font-medium text-stone-600 active:bg-stone-100 cursor-pointer">
       {label}
       <input
         type="file"

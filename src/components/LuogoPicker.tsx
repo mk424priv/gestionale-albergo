@@ -26,7 +26,7 @@ export default function LuogoPicker({ luoghi, value, label, placeholder, onChang
         className="input text-left flex items-center justify-between"
       >
         <span className="truncate">{label ?? value}</span>
-        <span className="text-xs text-teal-600 font-medium shrink-0 ml-2">Cambia</span>
+        <span className="text-xs text-notte-600 font-medium shrink-0 ml-2">Cambia</span>
       </button>
     )
   }
@@ -45,7 +45,7 @@ export default function LuogoPicker({ luoghi, value, label, placeholder, onChang
         onBlur={() => setTimeout(() => setOpen(false), 150)}
       />
       {open && risultati.length > 0 && (
-        <ul className="absolute z-10 mt-1 w-full max-h-60 overflow-y-auto rounded-xl border border-slate-200 bg-white shadow-lg">
+        <ul className="absolute z-10 mt-1 w-full max-h-60 overflow-y-auto rounded-xl border border-stone-200 bg-white shadow-lg">
           {risultati.map((l) => (
             <li key={l.codice}>
               <button
@@ -56,10 +56,10 @@ export default function LuogoPicker({ luoghi, value, label, placeholder, onChang
                   setOpen(false)
                   setQ('')
                 }}
-                className="w-full text-left px-3 py-2 text-sm active:bg-slate-100 hover:bg-slate-50"
+                className="w-full text-left px-3 py-2 text-sm active:bg-stone-100 hover:bg-stone-50"
               >
                 {l.descrizione}
-                {l.provincia && <span className="text-slate-400"> ({l.provincia})</span>}
+                {l.provincia && <span className="text-stone-400"> ({l.provincia})</span>}
                 {l.soppresso && <span className="ml-1 text-[11px] text-amber-600">soppresso</span>}
               </button>
             </li>

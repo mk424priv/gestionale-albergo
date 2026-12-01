@@ -64,8 +64,8 @@ export default function Adempimenti() {
   return (
     <div className="p-4 pb-10 max-w-md mx-auto space-y-4">
       <section>
-        <h2 className="font-bold text-slate-800">Schedine Alloggiati Web</h2>
-        <p className="text-sm text-slate-500">
+        <h2 className="font-bold text-stone-800">Schedine Alloggiati Web</h2>
+        <p className="text-sm text-stone-500">
           Da inviare alla Questura entro 24 ore dall'arrivo, entro 6 ore se il soggiorno dura meno di un giorno.
         </p>
       </section>
@@ -75,13 +75,13 @@ export default function Adempimenti() {
           { d: today, l: 'Oggi' },
           { d: ieri, l: 'Ieri' },
         ].map(({ d, l }) => (
-          <button key={d} onClick={() => setDay(d)} className={`flex-1 py-2 rounded-xl border text-sm font-medium ${day === d ? 'bg-teal-50 text-teal-700 border-teal-300' : 'bg-white text-slate-500 border-slate-200'}`}>
+          <button key={d} onClick={() => setDay(d)} className={`flex-1 py-2 rounded-xl border text-sm font-medium ${day === d ? 'bg-notte-50 text-notte-700 border-notte-300' : 'bg-white text-stone-500 border-stone-200'}`}>
             {l}
           </button>
         ))}
         <input type="date" className="input !w-auto" value={day} onChange={(e) => e.target.value && setDay(e.target.value)} />
       </div>
-      <p className="text-sm font-semibold text-slate-600">Arrivi di {formatLong(day).toLowerCase()}</p>
+      <p className="text-sm font-semibold text-stone-600">Arrivi di {formatLong(day).toLowerCase()}</p>
 
       {fuoriFinestra && (
         <p className="text-xs rounded-xl border border-amber-200 bg-amber-50 text-amber-800 px-3 py-2">
@@ -90,18 +90,18 @@ export default function Adempimenti() {
       )}
 
       {arrivi.length === 0 ? (
-        <p className="text-sm text-slate-400 italic">Nessun arrivo in questa data.</p>
+        <p className="text-sm text-stone-400 italic">Nessun arrivo in questa data.</p>
       ) : (
         <div className="space-y-2">
           {arrivi.map(({ booking: b, stato, problemi }) => (
-            <div key={b.id} className="rounded-2xl bg-white border border-slate-200 p-3">
+            <div key={b.id} className="rounded-2xl bg-white border border-stone-200 p-3">
               <div className="flex items-center gap-2">
-                <p className="font-semibold text-slate-800 truncate">{b.guestName}</p>
+                <p className="font-semibold text-stone-800 truncate">{b.guestName}</p>
                 <span className={`ml-auto shrink-0 text-[11px] font-medium px-2 py-0.5 rounded-full border ${CHIP[stato]}`}>
                   {STATO_SCHEDINE_LABEL[stato]}
                 </span>
               </div>
-              <p className="text-xs text-slate-500">
+              <p className="text-xs text-stone-500">
                 {unitById(b.unitId)?.label} · {b.ospiti?.length ?? 0} ospiti registrati
                 {b.alloggiati?.protocollo && ` · protocollo ${b.alloggiati.protocollo}`}
               </p>
@@ -113,12 +113,12 @@ export default function Adempimenti() {
               )}
               <div className="mt-2 flex gap-3 text-sm">
                 {stato !== 'inviata' && (
-                  <Link to={`/albergo/checkin/${b.id}`} className="text-teal-600 font-medium">
+                  <Link to={`/albergo/checkin/${b.id}`} className="text-notte-600 font-medium">
                     {stato === 'senza_ospiti' ? 'Registra ospiti' : 'Apri check-in'}
                   </Link>
                 )}
                 {stato === 'inviata' && (
-                  <button onClick={() => updateBooking(b.id, { alloggiati: undefined })} className="text-slate-400">
+                  <button onClick={() => updateBooking(b.id, { alloggiati: undefined })} className="text-stone-400">
                     Annulla segnalazione di invio
                   </button>
                 )}
@@ -137,14 +137,14 @@ export default function Adempimenti() {
             poi scarica la ricevuta PDF e conservala: il portale la tiene solo 30 giorni.
           </p>
           <label className="block">
-            <span className="block text-xs font-semibold text-slate-500 mb-1">Numero di protocollo della ricevuta (facoltativo)</span>
+            <span className="block text-xs font-semibold text-stone-500 mb-1">Numero di protocollo della ricevuta (facoltativo)</span>
             <input className="input" value={protocollo} onChange={(e) => setProtocollo(e.target.value)} />
           </label>
           <div className="flex gap-2">
-            <button onClick={() => setScaricato(null)} className="flex-1 py-2.5 rounded-xl font-semibold text-slate-600 bg-white border border-slate-200">
+            <button onClick={() => setScaricato(null)} className="flex-1 py-2.5 rounded-xl font-semibold text-stone-600 bg-white border border-stone-200">
               Non ancora
             </button>
-            <button onClick={segnaInviate} className="flex-1 py-2.5 rounded-xl font-semibold text-white bg-teal-600 active:bg-teal-700">
+            <button onClick={segnaInviate} className="flex-1 py-2.5 rounded-xl font-semibold text-white bg-notte-600 active:bg-notte-700">
               Segna come inviate
             </button>
           </div>
@@ -153,13 +153,13 @@ export default function Adempimenti() {
         <button
           onClick={scarica}
           disabled={pronte.length === 0}
-          className="w-full py-3 rounded-xl font-semibold text-white bg-teal-600 active:bg-teal-700 disabled:bg-slate-300"
+          className="w-full py-3 rounded-xl font-semibold text-white bg-notte-600 active:bg-notte-700 disabled:bg-stone-300"
         >
           Scarica file .txt ({pronte.length} {pronte.length === 1 ? 'schedina' : 'schedine'})
         </button>
       )}
 
-      <p className="text-xs text-slate-400">
+      <p className="text-xs text-stone-400">
         L'invio automatico, senza passare dal portale, arriverà con il server.
       </p>
     </div>

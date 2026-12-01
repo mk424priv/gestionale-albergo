@@ -1,4 +1,9 @@
 import { useState, type ReactNode } from 'react'
+import {
+  ArrowLeftRight, BadgeCheck, BedDouble, Bell, Building2, CircleCheck, ClipboardList, CreditCard,
+  FileText, Hourglass, IdCard, Sparkles, Tag, TrendingUp, UtensilsCrossed, Wallet, type LucideIcon,
+} from 'lucide-react'
+import type { IconaAvviso } from '../../lib/avvisi'
 import { Link } from 'react-router-dom'
 import type { Booking } from '../../types'
 import type { Unit } from '../../data/units'
@@ -10,7 +15,12 @@ import Pannello from './Pannello'
 import PeriodoBar from './PeriodoBar'
 import DatiPeriodo from './DatiPeriodo'
 
-type Quale = 'andamento' | 'movimenti' | 'saldi' | 'questura' | 'ristorante' | 'avvisi'
+type Quale = 'andamento' | 'movimenti' | 'saldi' | 'questura' | 'pulizie' | 'ristorante' | 'avvisi'
+
+export const ICONE_AVVISO: Record<IconaAvviso, LucideIcon> = {
+  questura: FileText, documento: IdCard, soldi: Wallet, attesa: Hourglass, prezzo: Tag,
+  tabelle: ClipboardList, azienda: Building2, cin: BadgeCheck, ok: CircleCheck,
+}
 
 /**
  * Icone-widget del centro di controllo: ognuna mostra un numero vivo e al clic
@@ -44,6 +54,8 @@ export default function Cruscotto({ units, bookings, day, today, avvisi, ristora
   const daInviare = questura.filter((q) => q.stato !== 'inviata').length
   const urgenti = avvisi.filter((x) => x.tono === 'critico' || x.tono === 'attenzione').length
   const promemoria = avvisi.filter((x) => x.tono !== 'ok').length
+  const nomeMese = new Date(day + 'T12:00:00').toLocaleDateString('it-IT', { month: 'long' })
+  const occupateOggi = units.filter((u) => bookings.some((b) => b.unitId === u.id && b.checkIn <= day && day < b.checkOut)).length
   const nome = (id: string) => units.find((u) => u.id === id)?.label ?? '—'
   const apri = (u: string, g?: string) => {
     const unit = units.find((x) => x.id === u)
@@ -52,14 +64,15 @@ export default function Cruscotto({ units, bookings, day, today, avvisi, ristora
 
   return (
     <>
-      <div className="grid grid-cols-7 gap-1 sm:gap-2">
-        <Widget icona="📊" valore={percento(giorno.occupazione)} etichetta="occupate" barra={giorno.occupazione} onClick={() => setAperto('andamento')} />
-        <Widget icona="🛬" valore={<>{arrivi.length}<span className="text-slate-300 mx-0.5">/</span>{partenze.length}</>} etichetta="arrivi/partenze" onClick={() => setAperto('movimenti')} />
-        <Widget icona="💶" valore={compatto(mese.fatturato)} etichetta="fatturato mese" onClick={() => setAperto('andamento')} />
-        <Widget icona="👛" valore={compatto(totSaldi)} etichetta="da incassare" tono={totSaldi > 0 ? 'giallo' : undefined} onClick={() => setAperto('saldi')} />
-        <Widget icona="🛂" valore={daInviare} etichetta="Questura" tono={daInviare > 0 ? 'rosso' : 'verde'} onClick={() => setAperto('questura')} />
-        <Widget icona="🍽️" valore={ristorante ? '—' : 'off'} etichetta="ristorante" spento onClick={() => setAperto('ristorante')} />
-        <Widget icona="🔔" valore={promemoria} etichetta="avvisi" tono={urgenti > 0 ? 'rosso' : undefined} onClick={() => setAperto('avvisi')} />
+      <div className="shrink-0 grid grid-cols-4 sm:grid-cols-8 gap-1.5 sm:gap-2.5">
+        <Widget icona={BedDouble} etichetta="Occupazione" valore={percento(giorno.occupazione)} sotto={`${occupateOggi} su ${units.length} stanotte`} colore="notte" onClick={() => setAperto('andamento')} />
+        <Widget icona={ArrowLeftRight} etichetta="Arrivi/partenze" breve="Arrivi/part." valore={`${arrivi.length} · ${partenze.length}`} sotto="nel giorno" colore="verde" onClick={() => setAperto('movimenti')} />
+        <Widget icona={TrendingUp} etichetta="Fatturato" valore={euroK(mese.fatturato)} sotto={`in ${nomeMese}`} colore="notte" onClick={() => setAperto('andamento')} />
+        <Widget icona={CreditCard} etichetta="Da incassare" valore={euroK(totSaldi)} sotto={saldi.length === 1 ? '1 saldo' : `${saldi.length} saldi`} colore="ambra" acceso={totSaldi > 0} onClick={() => setAperto('saldi')} />
+        <Widget icona={FileText} etichetta="Questura" valore={daInviare} sotto={daInviare === 0 ? 'tutto inviato' : 'da inviare'} colore="rosso" acceso={daInviare > 0} onClick={() => setAperto('questura')} />
+        <Widget icona={Sparkles} etichetta="Pulizie" valore={partenze.length} sotto="da preparare" colore="neutro" onClick={() => setAperto('pulizie')} />
+        <Widget icona={UtensilsCrossed} etichetta="Ristorante" valore={ristorante ? '–' : 'Spento'} sotto={ristorante ? 'in arrivo' : 'non attivo'} colore="viola" onClick={() => setAperto('ristorante')} />
+        <Widget icona={Bell} etichetta="Avvisi" valore={promemoria} sotto={urgenti > 0 ? `${urgenti} urgenti` : 'nessuna urgenza'} colore="rosso" acceso={urgenti > 0} onClick={() => setAperto('avvisi')} />
       </div>
 
       {aperto === 'andamento' && (
@@ -67,14 +80,14 @@ export default function Cruscotto({ units, bookings, day, today, avvisi, ristora
       )}
 
       {aperto === 'movimenti' && (
-        <Pannello icona="🛬" titolo="Arrivi e partenze" sotto={formatShort(day)} onClose={() => setAperto(null)}>
+        <Pannello icona={ArrowLeftRight} titolo="Arrivi e partenze" sotto={formatShort(day)} onClose={() => setAperto(null)}>
           <Lista titolo={`Arrivi · ${arrivi.length}`} vuoto="Nessun arrivo.">
             {arrivi.map((b) => {
               const s = statoArrivo(b)
               return (
                 <Riga key={b.id} onClick={() => apri(b.unitId, day)} titolo={b.guestName}
                   sotto={`${nome(b.unitId)} · ${nights(b.checkIn, b.checkOut)} notti · ${STATO_SCHEDINE_LABEL[s.stato]}`}
-                  destra={<Link to={`/albergo/checkin/${b.id}`} onClick={(e) => e.stopPropagation()} className="text-xs font-semibold text-teal-700">Ospiti ›</Link>} />
+                  destra={<Link to={`/albergo/checkin/${b.id}`} onClick={(e) => e.stopPropagation()} className="text-xs font-semibold text-notte-700">Registra ospiti</Link>} />
               )
             })}
           </Lista>
@@ -89,7 +102,7 @@ export default function Cruscotto({ units, bookings, day, today, avvisi, ristora
       )}
 
       {aperto === 'saldi' && (
-        <Pannello icona="👛" titolo="Da incassare" sotto={`${euro(totSaldi)} su ${saldi.length} prenotazioni`} onClose={() => setAperto(null)}>
+        <Pannello icona={CreditCard} titolo="Da incassare" sotto={`${euro(totSaldi)} su ${saldi.length} prenotazioni`} onClose={() => setAperto(null)}>
           <Lista titolo="Per data di partenza" vuoto="Nessun saldo aperto.">
             {saldi.map(({ b, saldo }) => (
               <Riga key={b.id} onClick={() => apri(b.unitId, b.checkIn > today ? b.checkIn : today)} titolo={b.guestName}
@@ -101,35 +114,48 @@ export default function Cruscotto({ units, bookings, day, today, avvisi, ristora
       )}
 
       {aperto === 'questura' && (
-        <Pannello icona="🛂" titolo="Questura (Alloggiati Web)" sotto="Arrivi di ieri e di oggi: comunicazione entro 24 ore" onClose={() => setAperto(null)}>
+        <Pannello icona={FileText} titolo="Questura (Alloggiati Web)" sotto="Arrivi di ieri e di oggi: comunicazione entro 24 ore" onClose={() => setAperto(null)}>
           <Lista titolo={`Da comunicare · ${daInviare}`} vuoto="Tutto comunicato.">
             {questura.map((q) => (
               <Riga key={q.booking.id} onClick={() => apri(q.booking.unitId, q.booking.checkIn)} titolo={q.booking.guestName}
                 sotto={`${nome(q.booking.unitId)} · arrivo ${formatShort(q.booking.checkIn)}`}
-                destra={<span className={`text-xs font-semibold ${q.stato === 'inviata' ? 'text-emerald-700' : q.stato === 'pronta' ? 'text-teal-700' : 'text-rose-700'}`}>{STATO_SCHEDINE_LABEL[q.stato]}</span>} />
+                destra={<span className={`text-xs font-semibold ${q.stato === 'inviata' ? 'text-emerald-700' : q.stato === 'pronta' ? 'text-notte-700' : 'text-rose-700'}`}>{STATO_SCHEDINE_LABEL[q.stato]}</span>} />
             ))}
           </Lista>
-          <Link to="/adempimenti" className="block text-center py-3 rounded-xl font-semibold text-white bg-teal-600 hover:bg-teal-700">Apri gli adempimenti</Link>
+          <Link to="/adempimenti" className="block text-center py-3 rounded-xl font-semibold text-white bg-notte-600 hover:bg-notte-700">Apri gli adempimenti</Link>
+        </Pannello>
+      )}
+
+      {aperto === 'pulizie' && (
+        <Pannello icona={Sparkles} titolo="Pulizie" sotto={`Camere da preparare dopo le partenze del ${formatShort(day)}`} onClose={() => setAperto(null)}>
+          <Lista titolo={`Da pulire · ${partenze.length}`} vuoto="Nessuna partenza: niente cambi camera.">
+            {partenze.map((b) => {
+              const riarrivo = bookings.some((x) => x.unitId === b.unitId && x.checkIn === day)
+              return <Riga key={b.id} onClick={() => apri(b.unitId, day)} titolo={nome(b.unitId)} sotto={`Parte ${b.guestName}`}
+                destra={riarrivo ? <span className="text-xs font-bold text-[#8a4b07]">Arriva un ospite oggi</span> : <span className="text-xs text-stone-500">Nessun arrivo</span>} />
+            })}
+          </Lista>
+          <p className="text-xs text-stone-500">Per ora una camera è da pulire nel giorno della partenza. La spunta "pulita" arriverà con il modulo pulizie.</p>
         </Pannello>
       )}
 
       {aperto === 'ristorante' && (
-        <Pannello icona="🍽️" titolo="Ristorante" onClose={() => setAperto(null)}>
-          <p className="text-sm text-slate-600">
+        <Pannello icona={UtensilsCrossed} titolo="Ristorante" onClose={() => setAperto(null)}>
+          <p className="text-sm text-stone-600">
             Coperti, cassa, allergeni e controlli HACCP del giorno compariranno qui quando costruiremo il modulo ristorante.
           </p>
-          <Link to="/ristorante" className="block text-center py-3 rounded-xl font-semibold text-teal-700 bg-teal-50 border border-teal-200">Vai al ristorante</Link>
+          <Link to="/ristorante" className="block text-center py-3 rounded-xl font-semibold text-notte-700 bg-notte-50 border border-notte-200">Vai al ristorante</Link>
         </Pannello>
       )}
 
       {aperto === 'avvisi' && (
-        <Pannello icona="🔔" titolo="Avvisi" sotto={urgenti > 0 ? `${urgenti} urgenti` : 'Nessuna urgenza'} onClose={() => setAperto(null)}>
+        <Pannello icona={Bell} titolo="Avvisi" sotto={urgenti > 0 ? `${urgenti} urgenti` : 'Nessuna urgenza'} onClose={() => setAperto(null)}>
           <ul className="space-y-2">
             {avvisi.map((x) => (
-              <li key={x.id} className={`rounded-2xl border p-3 bg-white ${x.tono === 'critico' ? 'border-rose-300' : x.tono === 'attenzione' ? 'border-amber-300' : 'border-slate-200'}`}>
-                <p className="font-semibold text-slate-900">{x.icona} {x.titolo}</p>
-                <p className="text-sm text-slate-500 mt-0.5">{x.testo}</p>
-                {x.to && <Link to={x.to} className="inline-block mt-1.5 text-sm font-semibold text-teal-700">{x.azione ?? 'Apri'} ›</Link>}
+              <li key={x.id} className={`rounded-2xl border p-3 bg-white ${x.tono === 'critico' ? 'border-rose-300' : x.tono === 'attenzione' ? 'border-amber-300' : 'border-stone-200'}`}>
+                <p className="font-semibold text-stone-900 flex items-center gap-2">{(() => { const I = ICONE_AVVISO[x.icona]; return <I size={18} className="shrink-0 text-notte-700" aria-hidden /> })()}{x.titolo}</p>
+                <p className="text-sm text-stone-500 mt-0.5">{x.testo}</p>
+                {x.to && <Link to={x.to} className="inline-block mt-1.5 text-sm font-semibold text-notte-700">{x.azione ?? 'Apri'}</Link>}
               </li>
             ))}
           </ul>
@@ -139,27 +165,41 @@ export default function Cruscotto({ units, bookings, day, today, avvisi, ristora
   )
 }
 
-/** 1.234 € → "1,2k€" quando lo spazio è poco. */
-function compatto(n: number): string {
-  if (n >= 10000) return `${Math.round(n / 1000)}k€`
-  if (n >= 1000) return `${(n / 1000).toFixed(1).replace('.', ',')}k€`
-  return `${Math.round(n)}€`
+/** 1.234 € → "1.234 €", 12.500 € → "12,5k €" quando lo spazio è poco. */
+function euroK(n: number): string {
+  if (n >= 10000) return `${(n / 1000).toFixed(1).replace('.', ',')}k €`
+  return `${Math.round(n).toLocaleString('it-IT')} €`
 }
 
-function Widget({ icona, valore, etichetta, tono, spento, barra, onClick }: {
-  icona: string; valore: ReactNode; etichetta: string; tono?: 'rosso' | 'giallo' | 'verde'; spento?: boolean; barra?: number; onClick: () => void
+const COLORI = {
+  notte: { icona: 'bg-[#dce6f3] text-notte-700', barra: 'bg-notte-700', valore: 'text-[#1c2433]' },
+  verde: { icona: 'bg-[#d8efe0] text-[#1e6b43]', barra: 'bg-[#2f9e62]', valore: 'text-[#1c2433]' },
+  ambra: { icona: 'bg-[#fbe7c6] text-[#8a4b07]', barra: 'bg-ambra', valore: 'text-[#8a4b07]' },
+  rosso: { icona: 'bg-[#fbe2df] text-[#a3291c]', barra: 'bg-[#c2410c]', valore: 'text-[#a3291c]' },
+  neutro: { icona: 'bg-[#f1ece4] text-[#5b5040]', barra: 'bg-[#cbbfae]', valore: 'text-[#1c2433]' },
+  viola: { icona: 'bg-[#ebe1f5] text-[#5b3a86]', barra: 'bg-[#7c5bb0]', valore: 'text-[#1c2433]' },
+}
+
+function Widget({ icona: Icona, etichetta, breve, valore, sotto, colore, acceso = true, onClick }: {
+  icona: LucideIcon; etichetta: string; breve?: string; valore: ReactNode; sotto: string
+  colore: keyof typeof COLORI; acceso?: boolean; onClick: () => void
 }) {
-  const colore = tono === 'rosso' ? 'border-rose-300 bg-rose-50' : tono === 'giallo' ? 'border-amber-300 bg-amber-50' : tono === 'verde' ? 'border-emerald-200 bg-emerald-50/60' : 'border-slate-200 bg-white'
+  const c = acceso ? COLORI[colore] : COLORI.neutro
   return (
-    <button onClick={onClick} title={etichetta}
-      className={`relative overflow-hidden rounded-2xl border shadow-sm px-1 py-1.5 sm:px-3 sm:py-2 flex flex-col sm:flex-row items-center sm:gap-2.5 hover:shadow-md hover:-translate-y-px transition ${colore}`}>
-      <span className="text-lg sm:text-2xl leading-none">{icona}</span>
-      <span className="min-w-0 text-center sm:text-left">
-        <span className={`block num text-sm sm:text-xl leading-tight ${spento ? 'text-slate-300' : 'text-slate-900'}`}>{valore}</span>
-        <span className="hidden sm:block text-[11px] text-slate-500 leading-tight truncate">{etichetta}</span>
+    <button onClick={onClick}
+      className="relative min-w-0 overflow-hidden text-left rounded-xl xl:rounded-2xl bg-white border border-[#ede3d3] shadow-[0_1px_2px_rgba(60,40,10,0.05)] px-2 pt-1.5 pb-2 xl:px-3 xl:py-3 flex items-center gap-2.5 hover:shadow-md hover:-translate-y-px transition">
+      <span className={`hidden xl:flex w-9 h-9 shrink-0 rounded-xl items-center justify-center ${c.icona}`}>
+        <Icona size={20} strokeWidth={2} aria-hidden />
       </span>
-      {tono === 'rosso' && <span className="absolute top-1 right-1 w-2 h-2 rounded-full bg-rose-500 animate-pulse" />}
-      {barra != null && <span className="absolute bottom-0 left-0 h-1 bg-teal-500" style={{ width: `${Math.min(barra * 100, 100)}%` }} />}
+      <span className="min-w-0 flex flex-col">
+        <span className="text-[10.5px] xl:text-xs font-semibold text-stone-500 truncate">
+          <span className="xl:hidden">{breve ?? etichetta}</span>
+          <span className="hidden xl:inline">{etichetta}</span>
+        </span>
+        <span className={`num text-[17px] xl:text-[21px] leading-tight whitespace-nowrap ${acceso ? c.valore : 'text-[#1c2433]'}`}>{valore}</span>
+        <span className="hidden xl:block text-[11.5px] text-stone-500 truncate">{sotto}</span>
+      </span>
+      <span className={`xl:hidden absolute left-0 right-0 top-0 h-[3px] ${c.barra}`} />
     </button>
   )
 }
@@ -168,18 +208,18 @@ function Lista({ titolo, vuoto, children }: { titolo: string; vuoto: string; chi
   const vuota = Array.isArray(children) && children.length === 0
   return (
     <section>
-      <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">{titolo}</h3>
-      {vuota ? <p className="text-sm text-slate-500">{vuoto}</p> : <ul className="space-y-2">{children}</ul>}
+      <h3 className="text-xs font-bold uppercase tracking-wider text-stone-400 mb-2">{titolo}</h3>
+      {vuota ? <p className="text-sm text-stone-500">{vuoto}</p> : <ul className="space-y-2">{children}</ul>}
     </section>
   )
 }
 
 function Riga({ titolo, sotto, destra, onClick }: { titolo: string; sotto: string; destra?: ReactNode; onClick: () => void }) {
   return (
-    <li onClick={onClick} className="rounded-2xl bg-white border border-slate-200 p-3 flex items-center gap-3 cursor-pointer hover:border-teal-300">
+    <li onClick={onClick} className="rounded-2xl bg-white border border-stone-200 p-3 flex items-center gap-3 cursor-pointer hover:border-notte-300">
       <span className="min-w-0 flex-1">
-        <span className="block font-semibold text-slate-900 truncate">{titolo}</span>
-        <span className="block text-xs text-slate-500 truncate">{sotto}</span>
+        <span className="block font-semibold text-stone-900 truncate">{titolo}</span>
+        <span className="block text-xs text-stone-500 truncate">{sotto}</span>
       </span>
       {destra}
     </li>
@@ -194,7 +234,7 @@ function Andamento({ units, bookings, day, onClose, onSelect }: {
   const { da, a } = intervallo(periodo)
   const s = statistiche(bookings, units, da, a)
   return (
-    <Pannello icona="💶" titolo="Fatturato e occupazione" largo onClose={onClose}>
+    <Pannello icona={TrendingUp} titolo="Fatturato e occupazione" largo onClose={onClose}>
       <PeriodoBar periodo={periodo} onChange={setPeriodo} />
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2">
         <Numero e="Fatturato" v={euro(s.fatturato)} />
@@ -204,7 +244,7 @@ function Andamento({ units, bookings, day, onClose, onSelect }: {
         <Numero e="Notti vendute" v={s.notti} />
         <Numero e="Prezzo medio" v={euro(s.prezzoMedio)} />
       </div>
-      {s.senzaPrezzo > 0 && <p className="text-xs text-slate-500">{s.senzaPrezzo} prenotazioni senza prezzo: i totali sono parziali.</p>}
+      {s.senzaPrezzo > 0 && <p className="text-xs text-stone-500">{s.senzaPrezzo} prenotazioni senza prezzo: i totali sono parziali.</p>}
       <DatiPeriodo periodo={periodo} stat={s} units={units} bookings={bookings} onPeriodo={setPeriodo} onSelect={onSelect} />
     </Pannello>
   )
@@ -212,9 +252,9 @@ function Andamento({ units, bookings, day, onClose, onSelect }: {
 
 function Numero({ e, v }: { e: string; v: ReactNode }) {
   return (
-    <div className="rounded-2xl bg-white border border-slate-200 p-3">
-      <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">{e}</p>
-      <p className="num text-xl text-slate-900">{v}</p>
+    <div className="rounded-2xl bg-white border border-stone-200 p-3">
+      <p className="text-[11px] font-bold uppercase tracking-wider text-stone-400">{e}</p>
+      <p className="num text-xl text-stone-900">{v}</p>
     </div>
   )
 }

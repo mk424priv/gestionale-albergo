@@ -5,6 +5,8 @@ import { daComunicare, statoArrivo } from './alloggiati/giornata'
 
 // Avvisi del centro di controllo: tutto ciò che richiede un'azione.
 
+export type IconaAvviso = 'questura' | 'documento' | 'soldi' | 'attesa' | 'prezzo' | 'tabelle' | 'azienda' | 'cin' | 'ok'
+
 export type Tono = 'critico' | 'attenzione' | 'info' | 'ok'
 
 export type Sezione = 'albergo' | 'adempimenti' | 'soldi'
@@ -13,7 +15,7 @@ export interface Avviso {
   id: string
   sezione: Sezione
   tono: Tono
-  icona: string
+  icona: IconaAvviso
   titolo: string
   testo: string
   /** Pagina a cui porta il pulsante. */
@@ -39,7 +41,7 @@ export function calcolaAvvisi({ bookings, struttura, today, tabellePronte }: Ing
     const oggi = daComunicare(bookings, today)
     if (ieri > 0) {
       out.push({
-        id: 'schedine-ieri', sezione: 'adempimenti', tono: 'critico', icona: '🛂',
+        id: 'schedine-ieri', sezione: 'adempimenti', tono: 'critico', icona: 'questura',
         titolo: `${plurale(ieri, 'schedina in ritardo', 'schedine in ritardo')}`,
         testo: 'Arrivi di ieri non ancora comunicati alla Questura: il termine è di 24 ore.',
         to: '/adempimenti', azione: 'Comunica ora',
@@ -47,7 +49,7 @@ export function calcolaAvvisi({ bookings, struttura, today, tabellePronte }: Ing
     }
     if (oggi > 0) {
       out.push({
-        id: 'schedine-oggi', sezione: 'adempimenti', tono: 'attenzione', icona: '🛂',
+        id: 'schedine-oggi', sezione: 'adempimenti', tono: 'attenzione', icona: 'questura',
         titolo: `${plurale(oggi, 'arrivo', 'arrivi')} da comunicare alla Questura`,
         testo: 'Alloggiati Web: comunicazione entro 24 ore dall’arrivo.',
         to: '/adempimenti', azione: 'Apri adempimenti',
@@ -57,7 +59,7 @@ export function calcolaAvvisi({ bookings, struttura, today, tabellePronte }: Ing
     const senzaOspiti = bookings.filter((b) => b.checkIn === today && statoArrivo(b).stato === 'senza_ospiti')
     if (senzaOspiti.length > 0) {
       out.push({
-        id: 'senza-ospiti', sezione: 'adempimenti', tono: 'attenzione', icona: '🪪',
+        id: 'senza-ospiti', sezione: 'adempimenti', tono: 'attenzione', icona: 'documento',
         titolo: `${plurale(senzaOspiti.length, 'arrivo di oggi', 'arrivi di oggi')} senza ospiti registrati`,
         testo: senzaOspiti.map((b) => b.guestName).slice(0, 3).join(', '),
         to: senzaOspiti.length === 1 ? `/albergo/checkin/${senzaOspiti[0].id}` : '/adempimenti',
@@ -69,7 +71,7 @@ export function calcolaAvvisi({ bookings, struttura, today, tabellePronte }: Ing
     if (saldi.length > 0) {
       const tot = saldi.reduce((s, b) => s + (b.prezzo ?? 0) - (b.incassato ?? 0), 0)
       out.push({
-        id: 'saldi', sezione: 'soldi', tono: 'attenzione', icona: '💶',
+        id: 'saldi', sezione: 'soldi', tono: 'attenzione', icona: 'soldi',
         titolo: `${plurale(saldi.length, 'partenza', 'partenze')} oggi con saldo da incassare`,
         testo: `${saldi.map((b) => b.guestName).slice(0, 3).join(', ')} · ${Math.round(tot)} € in totale`,
         to: '/albergo/prenotazioni', azione: 'Vedi prenotazioni',
@@ -79,7 +81,7 @@ export function calcolaAvvisi({ bookings, struttura, today, tabellePronte }: Ing
     const daConfermare = bookings.filter((b) => b.checkOut > today && b.status !== 'confermata')
     if (daConfermare.length > 0) {
       out.push({
-        id: 'da-confermare', sezione: 'albergo', tono: 'info', icona: '⏳',
+        id: 'da-confermare', sezione: 'albergo', tono: 'info', icona: 'attesa',
         titolo: `${plurale(daConfermare.length, 'prenotazione', 'prenotazioni')} non confermate`,
         testo: 'Opzioni, richieste in attesa o da confermare: libera la camera o chiudi l’accordo.',
         to: '/albergo/prenotazioni', azione: 'Vedi prenotazioni',
@@ -89,7 +91,7 @@ export function calcolaAvvisi({ bookings, struttura, today, tabellePronte }: Ing
     const senzaPrezzo = bookings.filter((b) => b.checkOut > today && b.prezzo == null)
     if (senzaPrezzo.length > 0) {
       out.push({
-        id: 'senza-prezzo', sezione: 'soldi', tono: 'info', icona: '🏷️',
+        id: 'senza-prezzo', sezione: 'soldi', tono: 'info', icona: 'prezzo',
         titolo: `${plurale(senzaPrezzo.length, 'prenotazione', 'prenotazioni')} senza prezzo`,
         testo: 'Senza prezzo fatturato e incassi non sono completi. Aprila dalla camera e inseriscilo.',
       })
@@ -97,7 +99,7 @@ export function calcolaAvvisi({ bookings, struttura, today, tabellePronte }: Ing
 
     if (!tabellePronte) {
       out.push({
-        id: 'tabelle', sezione: 'adempimenti', tono: 'attenzione', icona: '📋',
+        id: 'tabelle', sezione: 'adempimenti', tono: 'attenzione', icona: 'tabelle',
         titolo: 'Mancano le tabelle ufficiali Alloggiati',
         testo: 'Comuni, Stati e tipi di documento servono per registrare gli ospiti.',
         to: '/impostazioni', azione: 'Importa tabelle',
@@ -107,7 +109,7 @@ export function calcolaAvvisi({ bookings, struttura, today, tabellePronte }: Ing
 
   if (!struttura.partitaIva) {
     out.push({
-      id: 'piva', sezione: 'adempimenti', tono: 'info', icona: '🏢',
+      id: 'piva', sezione: 'adempimenti', tono: 'info', icona: 'azienda',
       titolo: 'Partita IVA non indicata',
       testo: 'Serve per fatture e corrispettivi.',
       to: '/impostazioni', azione: 'Completa i dati',
@@ -115,7 +117,7 @@ export function calcolaAvvisi({ bookings, struttura, today, tabellePronte }: Ing
   }
   if (albergo && !struttura.cin) {
     out.push({
-      id: 'cin', sezione: 'adempimenti', tono: 'info', icona: '🔖',
+      id: 'cin', sezione: 'adempimenti', tono: 'info', icona: 'cin',
       titolo: 'Codice CIN non indicato',
       testo: 'Il codice identificativo nazionale è obbligatorio per gli annunci e all’ingresso della struttura.',
       to: '/impostazioni', azione: 'Inserisci il CIN',
@@ -124,7 +126,7 @@ export function calcolaAvvisi({ bookings, struttura, today, tabellePronte }: Ing
 
   if (out.every((a) => a.tono === 'info')) {
     out.unshift({
-      id: 'ok', sezione: 'albergo', tono: 'ok', icona: '✅',
+      id: 'ok', sezione: 'albergo', tono: 'ok', icona: 'ok',
       titolo: 'Nessuna azione urgente',
       testo: 'Adempimenti e arrivi di oggi sono in regola.',
     })

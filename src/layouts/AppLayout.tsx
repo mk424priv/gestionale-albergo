@@ -1,143 +1,218 @@
-import { useState } from 'react'
-import { NavLink, Outlet, useLocation } from 'react-router-dom'
+import { useMemo, useState } from 'react'
+import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
+import {
+  ArrowLeft, CalendarDays, LayoutDashboard, Menu, Package, Plus, Settings,
+  ShieldCheck, UtensilsCrossed, Wallet, X, type LucideIcon,
+} from 'lucide-react'
 import { useStruttura } from '../store/struttura'
+import { useBookings } from '../store/bookings'
+import { useTabelle } from '../store/tabelle'
 import { camereOf, appartamentiOf } from '../data/units'
+import { calcolaAvvisi } from '../lib/avvisi'
+import { todayISO } from '../lib/dates'
+import NuovaPrenotazione from '../components/NuovaPrenotazione'
 
-interface MenuItem {
+interface Voce {
   to: string
   label: string
-  icon: string
+  breve: string
+  icon: LucideIcon
   modulo?: 'albergo' | 'ristorante'
 }
 
-interface MenuGroup {
-  title?: string
-  items: MenuItem[]
-}
-
-const MENU: MenuGroup[] = [
-  { items: [{ to: '/', label: 'Dashboard', icon: '🧭' }] },
-  {
-    title: 'Albergo',
-    items: [
-      { to: '/albergo/prenotazioni', label: 'Prenotazioni', icon: '📅', modulo: 'albergo' },
-      { to: '/albergo/incassi', label: 'Gestione Incassi', icon: '💶', modulo: 'albergo' },
-      { to: '/albergo/magazzino', label: 'Magazzino Virtuale', icon: '📦', modulo: 'albergo' },
-      { to: '/adempimenti', label: 'Adempimenti (Alloggiati)', icon: '🛂', modulo: 'albergo' },
-    ],
-  },
-  {
-    title: 'Ristorante',
-    items: [{ to: '/ristorante', label: 'Ristorante', icon: '🍽️', modulo: 'ristorante' }],
-  },
-  { items: [{ to: '/impostazioni', label: 'Impostazioni struttura', icon: '⚙️' }] },
+const VOCI: Voce[] = [
+  { to: '/', label: 'Centro di controllo', breve: 'Controllo', icon: LayoutDashboard },
+  { to: '/albergo/prenotazioni', label: 'Prenotazioni', breve: 'Prenotazioni', icon: CalendarDays, modulo: 'albergo' },
+  { to: '/albergo/incassi', label: 'Incassi', breve: 'Incassi', icon: Wallet, modulo: 'albergo' },
+  { to: '/albergo/magazzino', label: 'Magazzino', breve: 'Magazzino', icon: Package, modulo: 'albergo' },
+  { to: '/adempimenti', label: 'Adempimenti', breve: 'Adempimenti', icon: ShieldCheck, modulo: 'albergo' },
+  { to: '/ristorante', label: 'Ristorante', breve: 'Ristorante', icon: UtensilsCrossed, modulo: 'ristorante' },
+  { to: '/impostazioni', label: 'Impostazioni', breve: 'Impostazioni', icon: Settings },
 ]
 
-const TITLES: Record<string, string> = {
-  '/': 'Centro di controllo',
+const TITOLI: Record<string, string> = {
   '/albergo/prenotazioni': 'Prenotazioni',
-  '/albergo/incassi': 'Gestione Incassi',
-  '/albergo/magazzino': 'Magazzino Virtuale',
+  '/albergo/incassi': 'Incassi',
+  '/albergo/magazzino': 'Magazzino',
   '/ristorante': 'Ristorante',
   '/impostazioni': 'Impostazioni struttura',
   '/adempimenti': 'Adempimenti',
 }
 
+/**
+ * Cornice dell'app. Su PC: barra blu in alto con tutte le voci (icona e nome).
+ * Su telefono e tablet: intestazione con Indietro e barra delle voci in basso.
+ * Ogni pagina diversa dal centro di controllo ha il suo tasto Indietro.
+ */
 export default function AppLayout() {
-  const [open, setOpen] = useState(false)
+  const [altro, setAltro] = useState(false)
+  const [nuova, setNuova] = useState(false)
   const location = useLocation()
+  const navigate = useNavigate()
   const { struttura } = useStruttura()
-  const title =
-    TITLES[location.pathname] ??
-    (location.pathname.startsWith('/albergo/checkin/') ? 'Check-in ospiti' : struttura.nome)
+  const { bookings } = useBookings()
+  const { pronte } = useTabelle()
+  const today = todayISO()
 
+  const home = location.pathname === '/'
+  const titolo = TITOLI[location.pathname] ?? (location.pathname.startsWith('/albergo/checkin/') ? 'Registrazione ospiti' : 'Centro di controllo')
+  const voci = VOCI.filter((v) => !v.modulo || struttura.moduli[v.modulo])
+  const daFare = useMemo(
+    () => calcolaAvvisi({ bookings, struttura, today, tabellePronte: pronte })
+      .filter((a) => a.sezione === 'adempimenti' && (a.tono === 'critico' || a.tono === 'attenzione')).length,
+    [bookings, struttura, today, pronte],
+  )
+  const badge = (to: string) => (to === '/adempimenti' && daFare > 0 ? daFare : 0)
   const nCamere = camereOf(struttura.units).length
   const nApp = appartamentiOf(struttura.units).length
 
+  function indietro() {
+    if (window.history.state && window.history.state.idx > 0) navigate(-1)
+    else navigate('/')
+  }
+
   return (
-    <div className="min-h-full flex flex-col">
-      {/* Top bar */}
-      <header className="sticky top-0 z-30 flex items-center gap-3 px-3 h-14 bg-gradient-to-r from-teal-600 to-cyan-700 text-white shadow">
-        <h1 className="font-display font-extrabold text-lg truncate">{title}</h1>
-        {location.pathname === '/' && <span className="hidden sm:inline text-teal-100 text-sm truncate">· {struttura.nome}</span>}
-        <button
-          onClick={() => setOpen(true)}
-          aria-label="Apri menu"
-          className="ml-auto p-2 rounded-lg hover:bg-white/15 active:bg-white/20"
-        >
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round">
-            <line x1="3" y1="6" x2="21" y2="6" />
-            <line x1="3" y1="12" x2="21" y2="12" />
-            <line x1="3" y1="18" x2="21" y2="18" />
-          </svg>
+    <div className="h-dvh flex flex-col">
+      {/* PC: barra in alto */}
+      <header className="hidden xl:flex shrink-0 h-16 items-center gap-4 px-5 bg-notte-700 text-[#f8f3ea]">
+        <Marchio nome={struttura.nome} />
+        <nav aria-label="Menu principale" className="flex gap-1 min-w-0">
+          {voci.map((v) => (
+            <NavLink key={v.to} to={v.to} end
+              className={({ isActive }) => `flex items-center gap-1.5 px-2.5 py-2 rounded-full text-[13.5px] font-semibold whitespace-nowrap transition ${
+                isActive ? 'bg-crema text-notte-700' : 'text-notte-100 hover:bg-white/10'}`}>
+              <v.icon size={18} strokeWidth={1.9} aria-hidden />
+              <span className="2xl:hidden">{v.breve}</span>
+              <span className="hidden 2xl:inline">{v.label}</span>
+              {badge(v.to) > 0 && <Contatore n={badge(v.to)} />}
+            </NavLink>
+          ))}
+        </nav>
+        <button onClick={() => setNuova(true)}
+          className="ml-auto shrink-0 h-10 px-4 rounded-full bg-ambra text-notte-700 font-extrabold text-sm flex items-center gap-2 hover:brightness-105">
+          <Plus size={18} strokeWidth={2.4} aria-hidden />
+          <span className="xl:hidden">Nuova</span>
+          <span className="hidden xl:inline">Nuova prenotazione</span>
         </button>
       </header>
 
-      {/* Drawer + backdrop */}
-      <div
-        className={`fixed inset-0 z-40 transition-opacity duration-200 ${
-          open ? 'opacity-100' : 'pointer-events-none opacity-0'
-        }`}
-      >
-        <div
-          className="absolute inset-0 bg-black/40"
-          onClick={() => setOpen(false)}
-        />
-        <nav
-          className={`absolute top-0 right-0 h-full w-72 max-w-[85%] bg-white shadow-2xl flex flex-col transition-transform duration-200 ${
-            open ? 'translate-x-0' : 'translate-x-full'
-          }`}
-        >
-          <div className="px-5 py-5 bg-gradient-to-br from-teal-600 to-cyan-700 text-white">
-            <p className="text-2xl">🏨</p>
-            <p className="font-bold text-lg mt-1 truncate">{struttura.nome}</p>
-            <p className="text-teal-50/80 text-sm">
-              {nCamere} camere · {nApp} appartamenti
-            </p>
-          </div>
+      {/* Telefono e tablet: intestazione */}
+      <header className="xl:hidden shrink-0 h-14 flex items-center gap-2 px-2 bg-notte-700 text-[#f8f3ea]">
+        {home ? (
+          <span className="pl-2"><Marchio nome={struttura.nome} /></span>
+        ) : (
+          <>
+            <button onClick={indietro} className="h-10 px-2 rounded-xl flex items-center gap-1 text-sm font-semibold hover:bg-white/10">
+              <ArrowLeft size={20} aria-hidden />
+              Indietro
+            </button>
+            <h1 className="flex-1 text-center text-lg truncate pr-20">{titolo}</h1>
+          </>
+        )}
+      </header>
 
-          <div className="flex-1 overflow-y-auto py-2">
-            {MENU.map((group, gi) => {
-              const items = group.items.filter(
-                (i) => !i.modulo || struttura.moduli[i.modulo],
-              )
-              if (items.length === 0) return null
-              return (
-                <div key={gi} className={gi > 0 ? 'border-t border-slate-100 pt-1 mt-1' : ''}>
-                  {group.title && (
-                    <p className="px-5 pt-2 pb-1 text-[11px] font-bold uppercase tracking-wide text-slate-400">
-                      {group.title}
-                    </p>
-                  )}
-                  {items.map((item) => (
-                    <NavLink
-                      key={item.to}
-                      to={item.to}
-                      end
-                      onClick={() => setOpen(false)}
-                      className={({ isActive }) =>
-                        `flex items-center gap-3 px-5 py-3 text-[15px] ${
-                          isActive
-                            ? 'bg-teal-50 text-teal-700 font-semibold border-r-4 border-teal-600'
-                            : 'text-slate-700 active:bg-slate-100'
-                        }`
-                      }
-                    >
-                      <span className="text-xl">{item.icon}</span>
-                      {item.label}
-                    </NavLink>
-                  ))}
-                </div>
-              )
-            })}
-          </div>
-        </nav>
-      </div>
+      {/* PC: titolo e Indietro nelle pagine interne */}
+      {!home && (
+        <div className="hidden xl:flex shrink-0 items-center gap-4 px-6 pt-4 max-w-6xl w-full mx-auto">
+          <button onClick={indietro}
+            className="h-10 px-4 rounded-full border border-sabbia bg-white text-notte-700 text-sm font-semibold flex items-center gap-1.5 hover:bg-notte-50">
+            <ArrowLeft size={18} aria-hidden />
+            Indietro
+          </button>
+          <h1 className="text-2xl text-notte-700">{titolo}</h1>
+        </div>
+      )}
 
-      {/* Page content */}
-      <main className="flex-1">
+      <main className="flex-1 min-h-0 overflow-y-auto">
         <Outlet />
       </main>
+
+      {/* Telefono e tablet: barra delle voci in basso */}
+      <nav aria-label="Menu principale" className="xl:hidden shrink-0 grid grid-cols-5 bg-white border-t border-sabbia pb-[env(safe-area-inset-bottom)]">
+        <VoceBassa to="/" icon={LayoutDashboard} label="Controllo" />
+        <VoceBassa to="/albergo/prenotazioni" icon={CalendarDays} label="Prenotazioni" />
+        <button onClick={() => setNuova(true)} className="flex flex-col items-center justify-center gap-0.5 py-1.5 text-[10.5px] font-bold text-stone-500">
+          <span className="w-10 h-10 rounded-xl bg-ambra text-notte-700 flex items-center justify-center shadow-sm">
+            <Plus size={22} strokeWidth={2.4} aria-hidden />
+          </span>
+          Nuova
+        </button>
+        <VoceBassa to="/adempimenti" icon={ShieldCheck} label="Adempimenti" badge={daFare} />
+        <button onClick={() => setAltro(true)} className="flex flex-col items-center justify-center gap-0.5 py-1.5 text-[10.5px] font-bold text-stone-500">
+          <span className="w-9 h-9 rounded-xl flex items-center justify-center"><Menu size={22} aria-hidden /></span>
+          Altro
+        </button>
+      </nav>
+
+      {/* Telefono: pannello con tutte le voci */}
+      {altro && (
+        <div className="xl:hidden fixed inset-0 z-40 flex items-end">
+          <div className="absolute inset-0 bg-notte-950/50" onClick={() => setAltro(false)} />
+          <nav aria-label="Tutte le sezioni" className="relative w-full bg-crema rounded-t-3xl shadow-2xl pb-[env(safe-area-inset-bottom)]">
+            <div className="flex items-center gap-3 px-5 pt-5 pb-3">
+              <div className="min-w-0">
+                <p className="font-display text-xl text-notte-700 truncate">{struttura.nome}</p>
+                <p className="text-sm text-stone-500">{nCamere} camere · {nApp} appartamenti</p>
+              </div>
+              <button onClick={() => setAltro(false)} className="ml-auto h-10 px-3 rounded-xl flex items-center gap-1 text-sm font-semibold text-stone-500 hover:bg-sabbia/60">
+                <X size={18} aria-hidden /> Chiudi
+              </button>
+            </div>
+            <div className="grid grid-cols-3 gap-2 px-4 pb-5">
+              {voci.map((v) => (
+                <NavLink key={v.to} to={v.to} end onClick={() => setAltro(false)}
+                  className={({ isActive }) => `relative flex flex-col items-center gap-1.5 rounded-2xl border px-2 py-3 text-xs font-bold text-center ${
+                    isActive ? 'bg-notte-700 border-notte-700 text-white' : 'bg-white border-sabbia text-notte-700'}`}>
+                  <v.icon size={24} strokeWidth={1.8} aria-hidden />
+                  {v.label}
+                  {badge(v.to) > 0 && <span className="absolute top-1.5 right-1.5"><Contatore n={badge(v.to)} /></span>}
+                </NavLink>
+              ))}
+            </div>
+          </nav>
+        </div>
+      )}
+
+      {nuova && <NuovaPrenotazione defaultDate={today} onClose={() => setNuova(false)} />}
     </div>
+  )
+}
+
+function Marchio({ nome }: { nome: string }) {
+  return (
+    <div className="flex items-center gap-2.5 min-w-0 shrink-0">
+      <span className="w-9 h-9 shrink-0 rounded-full bg-ambra text-notte-700 flex items-center justify-center font-display text-lg">
+        {(nome.trim()[0] ?? 'G').toUpperCase()}
+      </span>
+      <span className="min-w-0 leading-tight">
+        <span className="block font-display text-[17px] truncate max-w-[14rem]">{nome}</span>
+        <span className="block text-xs text-notte-200">Gestionale</span>
+      </span>
+    </div>
+  )
+}
+
+function Contatore({ n }: { n: number }) {
+  return (
+    <span className="min-w-[18px] h-[18px] px-1 rounded-full bg-ambra text-notte-700 text-[11px] font-extrabold inline-flex items-center justify-center">
+      {n}
+    </span>
+  )
+}
+
+function VoceBassa({ to, icon: Icon, label, badge = 0 }: { to: string; icon: LucideIcon; label: string; badge?: number }) {
+  return (
+    <NavLink to={to} end
+      className={({ isActive }) => `relative flex flex-col items-center justify-center gap-0.5 py-1.5 text-[10.5px] font-bold ${isActive ? 'text-notte-700' : 'text-stone-500'}`}>
+      {({ isActive }) => (
+        <>
+          <span className={`w-9 h-9 rounded-xl flex items-center justify-center ${isActive ? 'bg-notte-50' : ''}`}>
+            <Icon size={22} strokeWidth={1.9} aria-hidden />
+          </span>
+          {label}
+          {badge > 0 && <span className="absolute top-1 left-1/2 ml-2"><Contatore n={badge} /></span>}
+        </>
+      )}
+    </NavLink>
   )
 }
