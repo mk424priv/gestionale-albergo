@@ -7,6 +7,7 @@ import { addDays, fromISO, nights, todayISO } from '../lib/dates'
 import { sposta } from '../lib/gestione'
 import RoomPanel from '../components/centro/RoomPanel'
 import NuovaPrenotazione from '../components/NuovaPrenotazione'
+import { useMedia } from '../lib/useMedia'
 
 const COLORE: Record<Booking['status'], string> = {
   confermata: 'bg-notte-600 text-white',
@@ -73,25 +74,27 @@ export default function Planning() {
     setMsg(`${b.guestName} spostato in ${u?.label ?? ''}, dal ${fromISO(r.patch.checkIn).toLocaleDateString('it-IT', { day: 'numeric', month: 'short' })}.`)
   }
 
-  const colonne = `minmax(7.5rem,9rem) repeat(${giorniVisti}, minmax(2.6rem,1fr))`
-  const mese = fromISO(inizio).toLocaleDateString('it-IT', { month: 'long', year: 'numeric' })
+  const telefono = useMedia('(max-width: 639px)')
+  const colonne = `${telefono ? '4.25rem' : 'minmax(7.5rem,9rem)'} repeat(${giorniVisti}, minmax(${telefono ? '2.4rem' : '2.6rem'},1fr))`
+  const mese = fromISO(inizio).toLocaleDateString('it-IT', telefono ? { month: 'short', year: 'numeric' } : { month: 'long', year: 'numeric' })
+  const breve = (l: string) => (telefono ? l.replace(/^Camera /, 'Cam. ').replace(/^Appartamento /, 'App. ') : l)
 
   return (
-    <div className="h-full flex flex-col gap-3 mx-auto w-full max-w-[1800px] px-2.5 sm:px-5 py-2 sm:py-3.5">
-      <div className="flex flex-wrap items-center gap-2">
-        <button onClick={() => setInizio(addDays(inizio, -7))} aria-label="Settimana precedente" className="w-10 h-10 rounded-full border border-sabbia bg-superficie text-marca flex items-center justify-center hover:bg-notte-50"><ChevronLeft size={20} aria-hidden /></button>
-        <span className="h-10 px-4 rounded-full bg-superficie border border-sabbia text-sm font-bold text-marca flex items-center capitalize">{mese}</span>
-        <button onClick={() => setInizio(addDays(inizio, 7))} aria-label="Settimana successiva" className="w-10 h-10 rounded-full border border-sabbia bg-superficie text-marca flex items-center justify-center hover:bg-notte-50"><ChevronRight size={20} aria-hidden /></button>
-        <button onClick={() => setInizio(addDays(oggi, -2))} className="h-10 px-3 rounded-full text-sm font-bold text-marca bg-notte-50 hover:bg-notte-100">Oggi</button>
-        <div className="inline-flex rounded-full bg-stone-200/70 p-1 ml-1" role="radiogroup" aria-label="Giorni visibili">
+    <div className="h-full flex flex-col gap-2 sm:gap-3 mx-auto w-full max-w-[1800px] px-2.5 sm:px-5 py-2 sm:py-3.5">
+      <div className="flex items-center gap-1.5 sm:gap-2">
+        <button onClick={() => setInizio(addDays(inizio, -7))} aria-label="Settimana precedente" className="w-10 h-10 shrink-0 rounded-full border border-sabbia bg-superficie text-marca flex items-center justify-center hover:bg-notte-50"><ChevronLeft size={20} aria-hidden /></button>
+        <span className="h-10 px-3 sm:px-4 rounded-full bg-superficie border border-sabbia text-sm font-bold text-marca flex items-center capitalize whitespace-nowrap">{mese}</span>
+        <button onClick={() => setInizio(addDays(inizio, 7))} aria-label="Settimana successiva" className="w-10 h-10 shrink-0 rounded-full border border-sabbia bg-superficie text-marca flex items-center justify-center hover:bg-notte-50"><ChevronRight size={20} aria-hidden /></button>
+        <button onClick={() => setInizio(addDays(oggi, -2))} className="h-10 px-3 shrink-0 rounded-full text-sm font-bold text-marca bg-notte-50 hover:bg-notte-100">Oggi</button>
+        <div className="ml-auto sm:ml-1 inline-flex shrink-0 rounded-full bg-stone-200/70 p-1" role="radiogroup" aria-label="Giorni visibili">
           {[14, 21, 31].map((n) => (
             <button key={n} role="radio" aria-checked={giorniVisti === n} onClick={() => setGiorniVisti(n)}
-              className={`px-3 py-1.5 rounded-full text-sm font-semibold ${giorniVisti === n ? 'bg-superficie text-marca shadow-sm' : 'text-stone-500'}`}>{n} giorni</button>
+              aria-label={`${n} giorni`} className={`px-2.5 sm:px-3 py-1.5 rounded-full text-sm font-semibold ${giorniVisti === n ? 'bg-superficie text-marca shadow-sm' : 'text-stone-500'}`}>{n}<span className="hidden sm:inline"> giorni</span></button>
           ))}
         </div>
         <p className="ml-auto hidden md:flex items-center gap-1.5 text-xs text-stone-500"><Move size={14} aria-hidden /> Trascina una prenotazione per cambiare camera o date</p>
       </div>
-      <p role="status" className="text-sm font-semibold text-marca min-h-5">{msg}</p>
+      <p role="status" className={msg ? 'text-sm font-semibold text-marca' : 'sr-only'}>{msg}</p>
 
       <div className="flex-1 min-h-0 overflow-auto rounded-2xl border border-sabbia bg-superficie" tabIndex={0} aria-label="Planning delle camere, scorre in orizzontale e in verticale">
         <div ref={griglia} className="relative grid min-w-max" style={{ gridTemplateColumns: colonne }}>
@@ -107,7 +110,7 @@ export default function Planning() {
             )
           })}
           {units.map((u, r) => (
-            <Riga key={u.id} riga={r + 2} label={u.label} giorni={giorni} oggi={oggi}
+            <Riga key={u.id} riga={r + 2} label={breve(u.label)} giorni={giorni} oggi={oggi}
               occupato={(g) => visibili.some((b) => b.unitId === u.id && b.checkIn <= g && g <= b.checkOut)}
               onLibero={(g) => setNuova({ unitId: u.id, giorno: g })} />
           ))}
@@ -139,11 +142,11 @@ export default function Planning() {
         </div>
       </div>
 
-      <p className="flex flex-wrap gap-3 text-xs text-stone-500">
+      <p className="flex flex-wrap gap-x-3 gap-y-1 text-[11px] sm:text-xs text-stone-500">
         {(Object.keys(NOME_STATO) as Booking['status'][]).map((s) => (
           <span key={s} className="inline-flex items-center gap-1.5"><span className={`w-3.5 h-3.5 rounded ${COLORE[s]}`} />{NOME_STATO[s]}</span>
         ))}
-        <span className="ml-auto">Tocca un giorno libero per creare una prenotazione</span>
+        <span className="ml-auto hidden sm:inline">Tocca un giorno libero per creare una prenotazione</span>
       </p>
 
       {camera && (() => { const u = units.find((x) => x.id === camera.unitId); return u ? <RoomPanel key={u.id + camera.giorno} unit={u} day={camera.giorno} onClose={() => setCamera(null)} /> : null })()}
@@ -155,7 +158,7 @@ export default function Planning() {
 function Riga({ riga, label, giorni, oggi, occupato, onLibero }: { riga: number; label: string; giorni: string[]; oggi: string; occupato: (g: string) => boolean; onLibero: (g: string) => void }) {
   return (
     <>
-      <div className="sticky left-0 z-20 bg-superficie border-r border-b border-sabbia px-3 flex items-center text-sm font-bold text-marca truncate" style={{ gridRow: riga, gridColumn: 1 }}>{label}</div>
+      <div className="sticky left-0 z-20 bg-superficie border-r border-b border-sabbia px-2 sm:px-3 flex items-center text-sm font-bold text-marca truncate" style={{ gridRow: riga, gridColumn: 1 }}>{label}</div>
       {giorni.map((g, i) => {
         const cls = `h-11 border-b border-r border-sabbia/60 ${g === oggi ? 'bg-(--h-fff8ec)' : ''}`
         const pos = { gridRow: riga, gridColumn: i + 2 }

@@ -42,8 +42,8 @@ export default function Ricevute() {
         </p>
       )}
       <div className="grid grid-cols-3 gap-2">
-        <Numero e="Partenze del periodo" v={String(lista.length)} />
-        <Numero e="Ricevute emesse" v={String(emesse)} />
+        <Numero e="Partenze" v={String(lista.length)} />
+        <Numero e="Emesse" v={String(emesse)} />
         <Numero e="Da emettere" v={String(lista.length - emesse)} />
       </div>
 
@@ -52,7 +52,23 @@ export default function Ricevute() {
         {lista.length === 0 ? (
           <p className="text-sm text-stone-500">Nessuna partenza in questo periodo.</p>
         ) : (
-          <div className="overflow-x-auto -mx-1" tabIndex={0} aria-label="Ricevute, scorre in orizzontale">
+          <>
+          <ul className="sm:hidden space-y-2">
+            {lista.map((b) => (
+              <li key={b.id} className="rounded-2xl border border-sabbia p-3 flex items-center gap-3">
+                <div className="min-w-0 flex-1">
+                  <p className="font-semibold truncate">{b.guestName} <span className="font-bold tabular-nums">· {b.prezzo != null ? euro(b.prezzo) : '—'}</span></p>
+                  <p className="text-xs text-stone-500 truncate">{formatShort(b.checkIn)} → {formatShort(b.checkOut)} · {b.ricevuta ? `n. ${b.ricevuta.numero}/${b.ricevuta.anno}` : 'da emettere'}</p>
+                </div>
+                {b.ricevuta ? (
+                  <button onClick={() => stampa(b, struttura)} className="h-10 px-3 rounded-full border border-sabbia text-xs font-bold text-marca inline-flex items-center gap-1.5"><Printer size={15} aria-hidden /> Stampa</button>
+                ) : (
+                  <button onClick={() => emetti(b)} disabled={b.prezzo == null} className="h-10 px-3 rounded-full bg-notte-600 text-white text-xs font-bold inline-flex items-center gap-1.5 disabled:opacity-50"><FileText size={15} aria-hidden /> Emetti</button>
+                )}
+              </li>
+            ))}
+          </ul>
+          <div className="hidden sm:block overflow-x-auto -mx-1" tabIndex={0} aria-label="Ricevute, scorre in orizzontale">
             <table className="w-full text-sm min-w-[38rem]">
               <thead>
                 <tr className="text-left text-xs text-stone-500">
@@ -84,6 +100,7 @@ export default function Ricevute() {
               </tbody>
             </table>
           </div>
+          </>
         )}
         <p className="mt-3 flex gap-2 text-xs text-stone-500">
           <Info size={15} className="shrink-0 mt-0.5" aria-hidden />

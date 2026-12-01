@@ -100,6 +100,8 @@ h1, h2, .font-display {
 .cc-nuova { border-radius: 18px; color: #1f3a5f; background: linear-gradient(160deg, #f6c46e, #e39a2f);
   box-shadow: 0 0 26px -10px rgb(233 162 59 / 0.7), 0 12px 26px -16px rgb(31 58 95 / 0.35); transition: transform .15s ease; }
 .cc-nuova:hover { transform: translateY(-1px); }
+.cc-badge.mini { top: -6px; left: -6px; right: auto; min-width: 16px; height: 16px; padding: 0 4px; font-size: 9.5px; box-shadow: 0 0 0 2px var(--color-crema); }
+.cc-mini { border-radius: 14px; }
 .cc-num { font-weight: 200; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; line-height: 1.05; }
 .cc-riga + .cc-riga { border-top: 1px solid var(--color-sabbia); }
 :root[data-theme='dark'] .cc-tile { background: linear-gradient(160deg, #16243a, #0e1828) padding-box, linear-gradient(160deg, rgb(255 255 255 / .16), rgb(255 255 255 / .03)) border-box; box-shadow: 0 16px 32px -20px rgb(0 0 0 / .8); }
@@ -109,6 +111,7 @@ h1, h2, .font-display {
 :root[data-theme='dark'] .cc-tile.vivo .cc-ic { background: linear-gradient(160deg, rgb(233 162 59 / .32), rgb(233 162 59 / .08)); color: #f6c98a; }
 :root[data-theme='dark'] .cc-tile.spento .cc-ic { background: rgb(255 255 255 / .04); color: #8b98ab; box-shadow: none; }
 :root[data-theme='dark'] .cc-badge { background: #2d4f80; }
+:root[data-theme='dark'] .cc-badge.u { background: linear-gradient(180deg, #f2b452, #e39a2f); color: #13233c; }
 
 .cc-hub { position: relative; border-radius: 26px; overflow: hidden; color: #eef2f8;
   background: radial-gradient(110% 80% at 88% -15%, rgb(233 162 59 / .2), transparent 55%), radial-gradient(80% 70% at -5% 115%, rgb(92 140 210 / .22), transparent 60%), linear-gradient(160deg, #172b4d, #0d1a2e 58%, #091322);

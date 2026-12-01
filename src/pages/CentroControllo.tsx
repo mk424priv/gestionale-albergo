@@ -2,7 +2,7 @@ import { useMemo, useState, type ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
   BedDouble, Bot, CalendarDays, ChartLine, ClipboardCheck, FileText, Landmark, Package, Settings,
-  Sparkles, UserRound, UtensilsCrossed, Wallet, BarChart3, GanttChart, Tags, Receipt, Plus, type LucideIcon,
+  Sparkles, UserRound, UtensilsCrossed, Wallet, BarChart3, GanttChart, Tags, Receipt, Plus, Bell, type LucideIcon,
 } from 'lucide-react'
 import { useStruttura, type Struttura } from '../store/struttura'
 import { useBookings } from '../store/bookings'
@@ -34,6 +34,17 @@ const SOPRA: IdModulo[] = ['camere', 'planning', 'prenotazioni', 'incassi', 'pul
 const DESTRA: IdModulo[] = ['andamento', 'ricevute', 'tariffe']
 const SOTTO: IdModulo[] = ['istat', 'ospiti', 'ristorante', 'magazzino', 'agente', 'impostazioni']
 const SINISTRA: IdModulo[] = ['questura', 'adempimenti', 'imposta']
+
+// Telefono: tutti i moduli in una griglia 4 x 5 senza scorrere; i larghi occupano due colonne.
+const TELEFONO: IdModulo[] = ['camere', 'planning', 'prenotazioni', 'questura', 'pulizie', 'incassi', 'adempimenti', 'imposta', 'istat',
+  'ricevute', 'andamento', 'tariffe', 'ospiti', 'ristorante', 'magazzino', 'agente', 'impostazioni']
+const LARGHI: IdModulo[] = ['camere', 'questura', 'andamento']
+const NOME_BREVE: Partial<Record<IdModulo, string>> = { imposta: 'Imposta' }
+// Sul telefono il dettaglio sotto il nome deve stare in una riga.
+const SOTTO_BREVE: Partial<Record<IdModulo, string>> = {
+  planning: 'prossimi 7 giorni', prenotazioni: 'in 7 giorni', pulizie: 'da pulire', istat: 'questo mese', tariffe: 'suggerite',
+  ospiti: 'in casa', adempimenti: 'P. IVA, CIN', questura: 'da inviare', camere: 'occupate', ricevute: 'da emettere',
+}
 
 // Moduli senza una pagina propria: aprono un pannello di dettaglio.
 const PANNELLO: Partial<Record<IdModulo, Quale>> = {}
@@ -67,6 +78,7 @@ export default function CentroControllo() {
   const [info, setInfo] = useState<Modulo | null>(null)
   const [camera, setCamera] = useState<{ unitId: string; giorno: string } | null>(null)
   const [nuova, setNuova] = useState(false)
+  const [tutte, setTutte] = useState(false)
 
   const copia = ultimaCopia()
   const moduli = useMemo(() => calcolaModuli({ bookings, struttura, today, tabellePronte: pronte, ultimaCopia: copia }), [bookings, struttura, today, pronte, copia])
@@ -113,10 +125,12 @@ export default function CentroControllo() {
             <div className="col-start-2 col-end-6 row-start-2 row-end-5 min-h-0">{hub}</div>
           </div>
         ) : (
-          <div className="h-full flex flex-col gap-2.5">
-            <div className="flex-1 min-h-0">{hub}</div>
-            <nav aria-label="Moduli" className="shrink-0 max-h-[46%] overflow-y-auto grid grid-cols-4 sm:grid-cols-6 gap-x-2 gap-y-2.5 pt-3 pb-1 px-2.5 -mx-2.5">
-              {moduli.map((m) => <Compatto key={m.id} m={m} onClick={() => apriModulo(m)} />)}
+          <div className="h-full flex flex-col gap-2">
+            <HubMini feed={feed} today={today} onNotifica={apriNotifica} onTutte={() => setTutte(true)} />
+            <nav aria-label="Moduli" className="flex-1 min-h-0 grid grid-flow-row-dense grid-cols-4 grid-rows-5 sm:grid-cols-5 sm:grid-rows-4 gap-1.5 sm:gap-2 pt-1.5">
+              {TELEFONO.map((id) => (
+                <Mini key={id} m={byId(id)} largo={LARGHI.includes(id)} onClick={() => apriModulo(byId(id))}>{contenuti.piccoli[id]}</Mini>
+              ))}
             </nav>
           </div>
         )}
@@ -127,6 +141,23 @@ export default function CentroControllo() {
         onSelect={(u, g) => setCamera({ unitId: u.id, giorno: g ?? today })} />
 
       {nuova && <NuovaPrenotazione defaultDate={today} onClose={() => setNuova(false)} />}
+      {tutte && (
+        <Pannello icona={Bell} titolo="Notifiche" sotto={`${feed.length} in tutto, dalla più urgente`} onClose={() => setTutte(false)}>
+          <ul className="space-y-2">
+            {feed.map((x) => (
+              <li key={x.id}>
+                <button onClick={() => { setTutte(false); apriNotifica(x) }}
+                  className="w-full text-left rounded-2xl bg-superficie border border-sabbia px-3.5 py-3 grid grid-cols-[auto_1fr_auto] gap-x-3 gap-y-0.5 items-center hover:bg-notte-50">
+                  <span className={`row-span-2 w-2.5 h-2.5 rounded-full ${TONO_PUNTO[x.tono]}`} aria-hidden />
+                  <span className="font-bold text-sm text-ink">{x.titolo}</span>
+                  <span className="row-span-2 text-xs font-bold text-marca whitespace-nowrap">{x.azione ?? 'Apri'}</span>
+                  <span className="text-xs text-stone-500">{x.testo} · {moduli.find((m) => m.id === x.modulo)?.nome}<span className="sr-only">. {TONO_NOME[x.tono]}</span></span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </Pannello>
+      )}
       {info && (
         <Pannello icona={ICONE[info.id]} titolo={info.nome} sotto="Modulo in arrivo" onClose={() => setInfo(null)}>
           <p className="text-stone-600">{DESCRIZIONE[info.id]?.lunga ?? 'Questa funzione arriverà nelle prossime versioni.'}</p>
@@ -139,7 +170,8 @@ export default function CentroControllo() {
 }
 
 /** Dati vivi mostrati dentro i riquadri della cornice. */
-function useContenuti(struttura: Struttura, bs: Booking[], oggi: string, tabelle: boolean): Partial<Record<IdModulo, ReactNode>> {
+type Contenuti = Partial<Record<IdModulo, ReactNode>> & { piccoli: Partial<Record<IdModulo, ReactNode>> }
+function useContenuti(struttura: Struttura, bs: Booking[], oggi: string, tabelle: boolean): Contenuti {
   return useMemo(() => {
     const units = struttura.units
     const nome = (id: string) => units.find((u) => u.id === id)?.label.replace(/^Camera /, '') ?? ''
@@ -170,7 +202,25 @@ function useContenuti(struttura: Struttura, bs: Booking[], oggi: string, tabelle
     const stati = units.map((u) => roomDay(bs, u.id, oggi).status)
     const cfg = struttura.imposta
 
+    const striscia = (
+      <span className="grid gap-[2px]" style={{ gridTemplateColumns: `repeat(${Math.max(units.length, 1)}, minmax(0,1fr))` }}>
+        {stati.map((s, i) => <i key={i} className={`h-2 rounded-[2px] ${s === 'libera' ? 'bg-stone-200' : ROOM_STATUS_META[s].dot}`} />)}
+      </span>
+    )
+    const piccoli: Partial<Record<IdModulo, ReactNode>> = {
+      camere: striscia,
+      planning: <Barre valori={settimana.map(occ)} oggi={0} compatte />,
+      prenotazioni: <Barre valori={settimana.map((g) => bs.filter((b) => b.checkIn === g).length)} oggi={0} compatte />,
+      incassi: <Progresso v={dovuto ? preso / dovuto : 1} />,
+      pulizie: <Progresso v={libere.length ? pronte / libere.length : 1} ambra />,
+      andamento: <Barre valori={fatt} oggi={6} compatte />,
+      questura: schedine.length
+        ? <Righe mini righe={schedine.slice(0, 2).map((b) => ({ tono: b.checkIn === ieri ? 'c' : 'a', testo: `${b.guestName} · ${nome(b.unitId)}`, valore: b.checkIn === ieri ? 'ieri' : 'oggi' }))} />
+        : undefined,
+    }
+
     return {
+      piccoli,
       camere: (
         <span className="grid gap-[2px]" style={{ gridTemplateColumns: `repeat(${Math.max(units.length, 1)}, minmax(0,1fr))` }}>
           {stati.map((s, i) => <i key={i} className={`h-2.5 rounded-[3px] ${s === 'libera' ? 'bg-stone-200' : ROOM_STATUS_META[s].dot}`} />)}
@@ -248,32 +298,15 @@ function Tile({ m, verticale, onClick, children }: { m: Modulo; verticale?: bool
   )
 }
 
-function Compatto({ m, onClick }: { m: Modulo; onClick: () => void }) {
-  const Icona = ICONE[m.id]
-  const n = m.notifiche.length
-  const urgente = m.notifiche.some((x) => x.tono === 'critico' || x.tono === 'attenzione')
-  const spento = m.stato !== 'attivo'
-  const stato = m.stato === 'in_arrivo' ? 'In arrivo' : m.stato === 'spento' ? 'Non attivo' : ''
-  return (
-    <button onClick={onClick} aria-label={`${m.nome}${m.valore && !spento ? `: ${m.valore} ${m.sotto}` : ''}${n ? `, ${n} notifiche` : ''}${stato ? `, ${stato}` : ''}`}
-      className={`cc-tile min-w-0 px-1.5 py-1.5 flex flex-col items-center gap-0.5 text-center ${spento ? 'spento' : ''} ${urgente ? 'vivo' : ''}`}>
-      <span className="cc-ic w-7 h-7 !rounded-[9px]"><Icona size={16} strokeWidth={1.9} aria-hidden /></span>
-      <span className="w-full text-[11px] font-bold leading-tight truncate text-marca">{m.nome}</span>
-      <span className={`w-full leading-tight truncate ${m.valore && !spento ? 'cc-num text-[15px] text-ink' : 'text-[10px] text-stone-500'}`}>{(!spento && m.valore) || stato || ' '}</span>
-      {n > 0 && <span className={`cc-badge ${urgente ? 'u' : ''}`}>{n}</span>}
-    </button>
-  )
-}
-
 type TonoRiga = 'c' | 'a' | 'ok' | 'n'
 const PUNTO: Record<TonoRiga, string> = { c: 'bg-[#ef5a2a]', a: 'bg-ambra', ok: 'bg-[#2f9e62]', n: 'bg-stone-300' }
-function Righe({ righe }: { righe: { tono: TonoRiga; testo: string; valore: string }[] }) {
+function Righe({ righe, mini }: { righe: { tono: TonoRiga; testo: string; valore: string }[]; mini?: boolean }) {
   return (
     <span className="block w-full">
       {righe.map((r, i) => (
-        <span key={i} className="cc-riga flex items-center gap-2 py-[5px] text-[11.8px] leading-tight">
-          <i className={`w-[7px] h-[7px] rounded-full shrink-0 ${PUNTO[r.tono]}`} aria-hidden />
-          <b className="font-bold text-ink truncate">{r.testo}</b>
+        <span key={i} className={`flex items-center leading-tight ${mini ? 'gap-1.5 py-[1px] text-[10px]' : 'cc-riga gap-2 py-[5px] text-[11.8px]'}`}>
+          <i className={`${mini ? 'w-[5px] h-[5px]' : 'w-[7px] h-[7px]'} rounded-full shrink-0 ${PUNTO[r.tono]}`} aria-hidden />
+          <b className={`${mini ? 'font-semibold' : 'font-bold'} text-ink truncate`}>{r.testo}</b>
           {r.valore && <span className="ml-auto shrink-0 text-stone-500">{r.valore}</span>}
         </span>
       ))}
@@ -301,6 +334,126 @@ function Progresso({ v, ambra }: { v: number; ambra?: boolean }) {
     <span className="block h-1.5 w-full rounded-full overflow-hidden bg-stone-200">
       <span className={`block h-full rounded-full ${ambra ? 'bg-ambra' : 'bg-notte-600'}`} style={{ width: `${Math.round(Math.min(Math.max(v, 0), 1) * 100)}%` }} />
     </span>
+  )
+}
+
+/* ---------- Telefono ---------- */
+
+/** Riquadro del telefono: icona e numero, nome intero, una riga di dettaglio come su PC. */
+function Mini({ m, largo, onClick, children }: { m: Modulo; largo?: boolean; onClick: () => void; children?: ReactNode }) {
+  const Icona = ICONE[m.id]
+  const n = m.notifiche.length
+  const urgente = m.notifiche.some((x) => x.tono === 'critico' || x.tono === 'attenzione')
+  const spento = m.stato !== 'attivo'
+  const stato = m.stato === 'in_arrivo' ? 'in arrivo' : m.stato === 'spento' ? 'non attivo' : ''
+  const nome = NOME_BREVE[m.id] ?? m.nome
+  const valore = !spento && m.valore ? m.valore : ''
+  const sotto = largo ? m.sotto : SOTTO_BREVE[m.id] ?? (m.id === 'impostazioni' ? (n ? 'copia da fare' : 'copia fatta') : m.sotto)
+  return (
+    <button onClick={onClick}
+      aria-label={`${m.nome}${valore ? `: ${valore} ${m.sotto}` : ''}${n ? `, ${n} notifiche` : ''}${stato ? `, ${stato}` : ''}`}
+      className={`cc-tile cc-mini min-w-0 min-h-0 overflow-hidden text-left flex flex-col gap-0.5 px-1.5 min-[385px]:px-2 pt-1.5 pb-1.5 ${largo ? 'col-span-2' : ''} ${spento ? 'spento' : ''} ${urgente ? 'vivo' : ''}`}>
+      <span className="relative shrink-0 flex items-center gap-1.5 min-w-0">
+        <span className="cc-ic w-6 h-6 !rounded-lg"><Icona size={14} strokeWidth={2} aria-hidden /></span>
+        {valore && <span className={`cc-num text-ink truncate ${valore.length > 4 && !largo ? 'text-[14px]' : 'text-[17px]'}`} style={{ fontWeight: 400 }}>{valore}</span>}
+        {n > 0 && <span className={`cc-badge mini ${urgente ? 'u' : ''}`}>{n}</span>}
+      </span>
+      <span className="shrink-0 text-[10px] min-[385px]:text-[10.5px] font-extrabold text-marca truncate leading-tight tracking-[-0.01em]">
+        {nome}{largo && !spento && <span className="font-semibold text-stone-500"> · {m.sotto}</span>}
+      </span>
+      <span className="mt-auto min-w-0 min-h-0 overflow-hidden flex flex-col gap-0.5 [@media(max-height:780px)]:hidden">
+        {!spento && children}
+        {!(largo && children) && <span className="text-[9.5px] text-stone-500 truncate leading-tight">{stato || sotto}</span>}
+      </span>
+    </button>
+  )
+}
+
+/** Pannello compatto del telefono: 4 numeri, le 2 notifiche più urgenti e "Vedi tutte". */
+function HubMini({ feed, today, onNotifica, onTutte }: { feed: Notifica[]; today: string; onNotifica: (n: Notifica) => void; onTutte: () => void }) {
+  const { struttura } = useStruttura()
+  const { bookings } = useBookings()
+  const units = struttura.units
+  const d = useMemo(() => {
+    const { da, a } = intervallo({ vista: 'mese', ref: today })
+    const domani = addDays(today, 1)
+    const aperti = bookings.filter((b) => (b.prezzo ?? 0) > (b.incassato ?? 0))
+    return {
+      mese: statistiche(bookings, units, da, a),
+      occ: statistiche(bookings, units, today, domani).occupazione,
+      presenti: new Set(bookings.filter((b) => b.checkIn <= today && today < b.checkOut).map((b) => b.unitId)).size,
+      arrivi: bookings.filter((b) => b.checkIn === today).length,
+      partenze: bookings.filter((b) => b.checkOut === today).length,
+      arriviDomani: bookings.filter((b) => b.checkIn === domani).length,
+      saldi: aperti.reduce((s, b) => s + (b.prezzo ?? 0) - (b.incassato ?? 0), 0),
+      aperti: aperti.length,
+    }
+  }, [bookings, units, today])
+  const nUrgenti = urgenti(feed)
+  const mese = fromISO(today).toLocaleDateString('it-IT', { month: 'short' }).replace('.', '')
+  const giorno = fromISO(today).toLocaleDateString('it-IT', { weekday: 'short', day: 'numeric', month: 'short' })
+  return (
+    <section aria-label="Situazione di oggi" className="cc-hub shrink-0 !rounded-[20px] px-2.5 pt-2.5 pb-2">
+      <header className="flex items-center gap-2 mb-2 px-0.5">
+        <h1 className="text-base leading-tight text-white">Centro di controllo</h1>
+        <span className="cc-tenue text-[11px] truncate">{giorno}</span>
+        <span className={`cc-chip ml-auto shrink-0 text-[11px] font-extrabold px-2.5 py-1 rounded-full ${nUrgenti === 0 ? 'ok' : ''}`}>
+          {nUrgenti > 0 ? `${nUrgenti} da fare` : 'Tutto in regola'}
+        </span>
+      </header>
+      <div className="cc-kpi rounded-2xl grid grid-cols-[1.15fr_1fr_1fr_1fr]">
+        <KpiMini e="Occupazione">
+          <span className="flex items-center gap-1.5"><AnelloMini v={d.occ} /><span className="cc-num text-[21px] text-white">{d.presenti}<em className="not-italic text-[13px]">/{units.length}</em></span></span>
+        </KpiMini>
+        <KpiMini e="Arrivi · part." x={`domani ${d.arriviDomani} ${d.arriviDomani === 1 ? 'arrivo' : 'arrivi'}`}>
+          <span className="cc-num text-[21px] text-white">{d.arrivi} · {d.partenze}</span>
+        </KpiMini>
+        <KpiMini e={`Fatturato ${mese}`} x={`incassati ${euro(d.mese.incassato)}`}>
+          <span className="cc-num text-[21px] text-white">{euro(d.mese.fatturato)}</span>
+        </KpiMini>
+        <KpiMini e="Da incassare" x={`${d.aperti} ${d.aperti === 1 ? 'saldo aperto' : 'saldi aperti'}`}>
+          <span className={`cc-num text-[21px] ${d.saldi > 0 ? 'text-[#f3c27a]' : 'text-white'}`}>{euro(d.saldi)}</span>
+        </KpiMini>
+      </div>
+      <ul className="mt-2 space-y-1.5">
+        {feed.length === 0 && <li className="cc-tenue text-sm px-1">Nessuna notifica: tutto in regola.</li>}
+        {feed.slice(0, 2).map((x, i) => (
+          <li key={x.id} className={i === 1 ? '[@media(max-height:700px)]:hidden' : ''}>
+            <button onClick={() => onNotifica(x)} className={`cc-card ${x.tono === 'critico' ? 'urg' : ''} w-full text-left rounded-xl pl-2.5 pr-2 py-1.5 grid grid-cols-[auto_1fr_auto] gap-x-2 items-center`}>
+              <span className={`row-span-2 w-2 h-2 rounded-full ${TONO_PUNTO[x.tono]}`} aria-hidden />
+              <span className="font-bold text-[12.5px] text-[#f4f6fa] truncate">{x.titolo}</span>
+              <span className="row-span-2 cc-azione text-[11px] font-bold px-2.5 py-1 rounded-full whitespace-nowrap">{x.azione ?? 'Apri'}</span>
+              <span className="cc-tenue text-[10.5px] truncate">{x.testo}<span className="sr-only">. {TONO_NOME[x.tono]}</span></span>
+            </button>
+          </li>
+        ))}
+      </ul>
+      {feed.length > 2 && (
+        <button onClick={onTutte} className="w-full mt-0.5 px-1 min-h-7 flex items-center justify-between text-[11.5px] font-bold text-[#cfd8e6]">
+          Tutte le notifiche <span className="text-[#f3c27a]">{feed.length} · Vedi tutte</span>
+        </button>
+      )}
+    </section>
+  )
+}
+
+function KpiMini({ e, x, children }: { e: string; x?: string; children: ReactNode }) {
+  return (
+    <div className="min-w-0 px-2 py-1.5 flex flex-col">
+      <span className="cc-tenue text-[9.5px] font-bold truncate">{e}</span>
+      {children}
+      {x && <span className="cc-tenue text-[9.5px] truncate [@media(max-height:700px)]:hidden">{x}</span>}
+    </div>
+  )
+}
+
+function AnelloMini({ v }: { v: number }) {
+  const r = 13, c = 2 * Math.PI * r
+  return (
+    <svg viewBox="0 0 34 34" className="w-7 h-7 shrink-0" role="img" aria-label={`Occupazione ${percento(v)}`}>
+      <circle cx="17" cy="17" r={r} fill="none" stroke="rgba(255,255,255,0.12)" strokeWidth="4" />
+      <circle cx="17" cy="17" r={r} fill="none" stroke="#e9a23b" strokeWidth="4" strokeLinecap="round" strokeDasharray={`${c * Math.min(v, 1)} ${c}`} transform="rotate(-90 17 17)" />
+    </svg>
   )
 }
 

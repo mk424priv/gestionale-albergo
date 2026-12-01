@@ -76,7 +76,26 @@ export default function Tariffe() {
       <section className="rounded-3xl bg-superficie border border-sabbia p-4 sm:p-5 min-w-0">
         <h2 className="text-lg text-marca">Prezzo suggerito nei prossimi 14 giorni</h2>
         <p className="text-sm text-stone-500 mb-3">Calcolato con le tariffe qui a sinistra e le prenotazioni già prese. Lo trovi anche quando crei una prenotazione.</p>
-        <div className="overflow-x-auto -mx-1" tabIndex={0} aria-label="Prezzi suggeriti, scorre in orizzontale">
+        <ul className="sm:hidden divide-y divide-sabbia">
+          {giorni.map((g) => {
+            const occ = occupazioneDel(bookings, struttura.units.length, g)
+            const c = prezzoSuggerito(t, 'camera', g, occ)
+            const ap = prezzoSuggerito(t, 'appartamento', g, occ)
+            return (
+              <li key={g} className="py-2 flex items-center gap-3">
+                <div className="min-w-0 flex-1">
+                  <p className="font-semibold capitalize">{fromISO(g).toLocaleDateString('it-IT', { weekday: 'short', day: 'numeric', month: 'short' })} <span className="text-xs font-normal text-stone-500">· occupato {percento(occ)}</span></p>
+                  <p className="text-xs text-stone-500 truncate">{c.motivo}</p>
+                </div>
+                <div className="text-right tabular-nums text-sm leading-tight">
+                  <p><span className="text-xs text-stone-500">Camera </span><b>{euro(c.prezzo)}</b></p>
+                  <p><span className="text-xs text-stone-500">App. </span><b>{euro(ap.prezzo)}</b></p>
+                </div>
+              </li>
+            )
+          })}
+        </ul>
+        <div className="hidden sm:block overflow-x-auto -mx-1" tabIndex={0} aria-label="Prezzi suggeriti, scorre in orizzontale">
           <table className="w-full text-sm min-w-[34rem]">
             <thead>
               <tr className="text-left text-xs text-stone-500">
