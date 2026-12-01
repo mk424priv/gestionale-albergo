@@ -34,6 +34,7 @@ const MENU: MenuGroup[] = [
 ]
 
 const TITLES: Record<string, string> = {
+  '/': 'Centro di controllo',
   '/albergo/prenotazioni': 'Prenotazioni',
   '/albergo/incassi': 'Gestione Incassi',
   '/albergo/magazzino': 'Magazzino Virtuale',
@@ -57,10 +58,12 @@ export default function AppLayout() {
     <div className="min-h-full flex flex-col">
       {/* Top bar */}
       <header className="sticky top-0 z-30 flex items-center gap-3 px-3 h-14 bg-gradient-to-r from-teal-600 to-cyan-700 text-white shadow">
+        <h1 className="font-display font-extrabold text-lg truncate">{title}</h1>
+        {location.pathname === '/' && <span className="hidden sm:inline text-teal-100 text-sm truncate">· {struttura.nome}</span>}
         <button
           onClick={() => setOpen(true)}
           aria-label="Apri menu"
-          className="p-2 rounded-lg active:bg-white/20"
+          className="ml-auto p-2 rounded-lg hover:bg-white/15 active:bg-white/20"
         >
           <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round">
             <line x1="3" y1="6" x2="21" y2="6" />
@@ -68,7 +71,6 @@ export default function AppLayout() {
             <line x1="3" y1="18" x2="21" y2="18" />
           </svg>
         </button>
-        <h1 className="font-semibold text-lg truncate">{title}</h1>
       </header>
 
       {/* Drawer + backdrop */}
@@ -82,8 +84,8 @@ export default function AppLayout() {
           onClick={() => setOpen(false)}
         />
         <nav
-          className={`absolute top-0 left-0 h-full w-72 max-w-[80%] bg-white shadow-2xl flex flex-col transition-transform duration-200 ${
-            open ? 'translate-x-0' : '-translate-x-full'
+          className={`absolute top-0 right-0 h-full w-72 max-w-[85%] bg-white shadow-2xl flex flex-col transition-transform duration-200 ${
+            open ? 'translate-x-0' : 'translate-x-full'
           }`}
         >
           <div className="px-5 py-5 bg-gradient-to-br from-teal-600 to-cyan-700 text-white">

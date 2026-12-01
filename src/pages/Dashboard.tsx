@@ -1,12 +1,18 @@
 import { useMemo, useState, type ReactNode } from 'react'
-import { Link } from 'react-router-dom'
 import { useStruttura } from '../store/struttura'
-import { useBookings, checkInsOn, checkOutsOn, presentOn } from '../store/bookings'
+import { useBookings } from '../store/bookings'
+import { useTabelle } from '../store/tabelle'
 import { camereOf, appartamentiOf, type Unit } from '../data/units'
-import { addDays, formatLong, formatShort, nights, todayISO } from '../lib/dates'
+import { formatShort, todayISO } from '../lib/dates'
 import { roomDay, ROOM_STATUS_META, type RoomDay, type RoomStatus } from '../lib/roomStatus'
-import { STATUS_META } from '../types'
-import { daComunicare } from '../lib/alloggiati/giornata'
+import { calcolaAvvisi } from '../lib/avvisi'
+import { euro, intervallo, percento, periodoOggi, statistiche, type Periodo } from '../lib/periodo'
+import Avvisi from '../components/centro/Avvisi'
+import PeriodoBar from '../components/centro/PeriodoBar'
+import RoomPanel from '../components/centro/RoomPanel'
+import DatiPeriodo from '../components/centro/DatiPeriodo'
+import Moduli from '../components/centro/Moduli'
+import NuovaPrenotazione from '../components/NuovaPrenotazione'
 
 /** "Camera 12" → "12", "Appartamento B" → "B". */
 function shortLabel(u: Unit): string {
@@ -16,255 +22,150 @@ function shortLabel(u: Unit): string {
 
 const LEGEND: RoomStatus[] = ['libera', 'arrivo', 'occupata', 'partenza', 'cambio']
 
+/** Centro di controllo: la prima schermata, con tutto lo stato della struttura. */
 export default function Dashboard() {
-  const { struttura } = useStruttura()
+  const { struttura, update } = useStruttura()
   const { bookings } = useBookings()
+  const { pronte } = useTabelle()
   const today = todayISO()
-  const [selected, setSelected] = useState<Unit | null>(null)
+  const [periodo, setPeriodo] = useState<Periodo>(periodoOggi('giorno'))
+  const [aperta, setAperta] = useState<{ unitId: string; giorno: string } | null>(null)
+  const [nuova, setNuova] = useState(false)
 
+  // La mappa mostra il giorno scelto; per mese e anno mostra oggi.
+  const giornoMappa = periodo.vista === 'giorno' ? periodo.ref : today
+  const { da, a } = intervallo(periodo)
+  const stat = useMemo(() => statistiche(bookings, struttura.units, da, a), [bookings, struttura.units, da, a])
+  const avvisi = useMemo(
+    () => calcolaAvvisi({ bookings, struttura, today, tabellePronte: pronte }),
+    [bookings, struttura, today, pronte],
+  )
   const days = useMemo(() => {
     const m = new Map<string, RoomDay>()
-    for (const u of struttura.units) m.set(u.id, roomDay(bookings, u.id, today))
+    for (const u of struttura.units) m.set(u.id, roomDay(bookings, u.id, giornoMappa))
     return m
-  }, [bookings, struttura.units, today])
+  }, [bookings, struttura.units, giornoMappa])
 
-  const arrivi = checkInsOn(bookings, today).length
-  const partenze = checkOutsOn(bookings, today).length
-  const occupate = presentOn(bookings, today).length
-  const schedine = daComunicare(bookings, today) + daComunicare(bookings, addDays(today, -1))
-  const totale = struttura.units.length
-  const occupazione = totale ? Math.round((occupate / totale) * 100) : 0
-
+  const unitaAperta = aperta ? struttura.units.find((u) => u.id === aperta.unitId) : undefined
   const camere = camereOf(struttura.units)
   const appartamenti = appartamentiOf(struttura.units)
+  const periodoLabel = { giorno: 'del giorno', mese: 'del mese', anno: 'dell’anno' }[periodo.vista]
+
+  function nuovaUnita(type: Unit['type']) {
+    const n = struttura.units.filter((u) => u.type === type).length + 1
+    const id = (type === 'camera' ? 'cam-' : 'app-') + Math.random().toString(36).slice(2, 8)
+    const unit: Unit = { id, label: type === 'camera' ? `Camera ${n}` : `Appartamento ${n}`, type, postiLetto: type === 'camera' ? 2 : 4 }
+    update({ units: [...struttura.units, unit] })
+    setAperta({ unitId: id, giorno: giornoMappa })
+  }
 
   return (
-    <div className="pb-10 max-w-3xl mx-auto">
-      {/* Intestazione del giorno */}
-      <div className="px-4 pt-4">
-        <p className="text-sm text-slate-500">{formatLong(today)}</p>
-        <div className="mt-2 grid grid-cols-4 gap-2 text-center">
-          <Kpi value={`${occupazione}%`} label="occupazione" />
-          <Kpi value={occupate} label="occupate" />
-          <Kpi value={arrivi} label="arrivi" />
-          <Kpi value={partenze} label="partenze" />
-        </div>
-      </div>
+    <div className="mx-auto w-full max-w-[1600px] px-3 sm:px-5 py-4 pb-12 space-y-4">
+      <Avvisi avvisi={avvisi} />
 
-      {/* Mappa delle unità */}
-      {struttura.moduli.albergo && (
-        <section className="mx-4 mt-4 rounded-2xl border-2 border-teal-500/60 bg-teal-50/40 p-3">
-          <h2 className="font-bold text-slate-700">Camere oggi</h2>
-
-          {camere.length > 0 && (
-            <RoomGrid units={camere} days={days} onSelect={setSelected} />
-          )}
-          {appartamenti.length > 0 && (
-            <>
-              <p className="mt-3 mb-1 text-xs font-semibold text-slate-500">Appartamenti</p>
-              <RoomGrid units={appartamenti} days={days} onSelect={setSelected} />
-            </>
-          )}
-
-          <div className="mt-3 flex flex-wrap gap-x-3 gap-y-1">
-            {LEGEND.map((s) => (
-              <span key={s} className="inline-flex items-center gap-1 text-[11px] text-slate-500">
-                <span className={`w-2 h-2 rounded-full ${ROOM_STATUS_META[s].dot}`} />
-                {ROOM_STATUS_META[s].label}
-              </span>
-            ))}
-          </div>
-          <p className="mt-1 text-[11px] text-slate-400">
-            Tocca una camera per vedere l'ospite.
-          </p>
-        </section>
-      )}
-
-      {/* Riquadri */}
-      <div className="px-4 mt-4 grid grid-cols-2 sm:grid-cols-3 gap-3">
-        <Tile to="/albergo/incassi" icon="💶" title="Incassi e fatturato" lines={['Oggi, mese e anno', 'Occupazione e prezzo medio']} soon />
-        {struttura.moduli.ristorante && (
-          <Tile to="/ristorante" icon="🍽️" title="Ristorante" lines={['Coperti e incasso di oggi', 'Allergeni e HACCP']} soon />
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <PeriodoBar periodo={periodo} onChange={setPeriodo} />
+        {struttura.moduli.albergo && (
+          <button onClick={() => setNuova(true)} className="px-4 py-2 rounded-xl font-semibold text-white bg-teal-600 hover:bg-teal-700 shadow-sm">
+            + Nuova prenotazione
+          </button>
         )}
-        <Tile icon="🧾" title="Spese" lines={['Uscite del mese', 'Spese fisse in arrivo']} soon />
-        <Tile icon="🏛️" title="Tasse e debiti" lines={['F24 nei prossimi 30 giorni', 'Proiezione a fine anno']} soon />
-        <Tile
-          to="/adempimenti"
-          icon="🛂"
-          title="Adempimenti"
-          lines={[
-            schedine === 0
-              ? 'Schedine in regola'
-              : `${schedine} ${schedine === 1 ? 'arrivo' : 'arrivi'} da comunicare alla Questura`,
-            'Alloggiati Web, ISTAT, soggiorno',
-          ]}
-          alert={schedine > 0}
-        />
-        <Tile icon="📈" title="Prezzi suggeriti" lines={['Notti da alzare o scontare', 'Prossimi 60 giorni']} soon />
       </div>
 
-      {selected && (
-        <RoomSheet
-          unit={selected}
-          day={days.get(selected.id)!}
-          onClose={() => setSelected(null)}
-        />
-      )}
-    </div>
-  )
-}
-
-function Kpi({ value, label }: { value: ReactNode; label: string }) {
-  return (
-    <div className="rounded-xl bg-white border border-slate-200 py-2">
-      <p className="text-lg font-bold text-slate-800 leading-tight">{value}</p>
-      <p className="text-[11px] text-slate-500">{label}</p>
-    </div>
-  )
-}
-
-function RoomGrid({
-  units,
-  days,
-  onSelect,
-}: {
-  units: Unit[]
-  days: Map<string, RoomDay>
-  onSelect: (u: Unit) => void
-}) {
-  return (
-    <div className="mt-2 grid grid-cols-7 gap-1.5">
-      {units.map((u) => {
-        const d = days.get(u.id)!
-        const meta = ROOM_STATUS_META[d.status]
-        return (
-          <button
-            key={u.id}
-            onClick={() => onSelect(u)}
-            aria-label={`${u.label}: ${meta.label}`}
-            className={`aspect-square rounded-lg border-2 flex items-center justify-center text-sm font-bold active:scale-95 transition-transform ${meta.cell}`}
-          >
-            {shortLabel(u)}
-          </button>
-        )
-      })}
-    </div>
-  )
-}
-
-function Tile({
-  to,
-  icon,
-  title,
-  lines,
-  soon,
-  alert,
-}: {
-  to?: string
-  icon: string
-  title: string
-  lines: string[]
-  soon?: boolean
-  alert?: boolean
-}) {
-  const body = (
-    <>
-      <div className="flex items-center gap-2">
-        <span className="text-lg">{icon}</span>
-        <p className="font-semibold text-slate-800 text-sm leading-tight">{title}</p>
-        {alert && <span className="ml-auto w-2.5 h-2.5 rounded-full bg-rose-500" />}
+      {/* Numeri chiave del periodo */}
+      <div className="grid grid-cols-2 sm:grid-cols-4 xl:grid-cols-8 gap-2.5">
+        <Kpi etichetta="Occupazione" valore={percento(stat.occupazione)} sotto={`${stat.notti} notti su ${stat.capacita}`} accento />
+        <Kpi etichetta="Arrivi" valore={stat.arrivi} sotto={periodoLabel} />
+        <Kpi etichetta="Partenze" valore={stat.partenze} sotto={periodoLabel} />
+        <Kpi etichetta="Notti vendute" valore={stat.notti} sotto={`${struttura.units.length} unità`} />
+        <Kpi etichetta="Fatturato" valore={euro(stat.fatturato)} sotto={periodoLabel} />
+        <Kpi etichetta="Incassato" valore={euro(stat.incassato)} sotto="già in cassa" />
+        <Kpi etichetta="Da incassare" valore={euro(stat.daIncassare)} sotto="saldi aperti" allarme={stat.daIncassare > 0} />
+        <Kpi etichetta="Prezzo medio" valore={euro(stat.prezzoMedio)} sotto="a notte" />
       </div>
-      {lines.map((l) => (
-        <p key={l} className="text-xs text-slate-500 mt-1 leading-snug">{l}</p>
-      ))}
-      {soon && (
-        <p className="mt-2 text-[10px] font-semibold uppercase tracking-wide text-slate-400">
-          In arrivo
-        </p>
+      {stat.senzaPrezzo > 0 && (
+        <p className="text-xs text-slate-500 -mt-2">{stat.senzaPrezzo} prenotazioni del periodo non hanno il prezzo: fatturato e incassi sono parziali.</p>
       )}
-    </>
-  )
-  const cls = `block rounded-2xl bg-white border p-3 shadow-sm ${
-    alert ? 'border-rose-200' : 'border-slate-200'
-  } ${soon ? 'opacity-70' : ''}`
-  return to ? (
-    <Link to={to} className={`${cls} active:bg-slate-50`}>{body}</Link>
-  ) : (
-    <div className={cls}>{body}</div>
-  )
-}
 
-function RoomSheet({
-  unit,
-  day,
-  onClose,
-}: {
-  unit: Unit
-  day: RoomDay
-  onClose: () => void
-}) {
-  const meta = ROOM_STATUS_META[day.status]
-  return (
-    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center">
-      <div className="absolute inset-0 bg-black/40" onClick={onClose} />
-      <div className="relative w-full sm:max-w-md bg-white rounded-t-3xl sm:rounded-3xl shadow-2xl p-5">
-        <div className="flex items-center gap-2">
-          <h2 className="font-bold text-lg text-slate-800">{unit.label}</h2>
-          <span className={`text-[11px] font-medium px-2 py-0.5 rounded-full border ${meta.cell}`}>
-            {meta.label}
-          </span>
-          <button onClick={onClose} aria-label="Chiudi" className="ml-auto p-1.5 rounded-lg text-slate-400 active:bg-slate-100">
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-              <path d="M18 6 6 18M6 6l12 12" />
-            </svg>
-          </button>
+      <div className="grid gap-4 lg:grid-cols-12 items-start">
+        {/* Mappa delle unità */}
+        {struttura.moduli.albergo && (
+          <section className="lg:col-span-7 rounded-3xl border border-slate-200 bg-white shadow-sm p-4 sm:p-5">
+            <div className="flex items-baseline gap-2 flex-wrap">
+              <h2 className="text-lg font-extrabold text-slate-900">Mappa delle camere</h2>
+              <span className="text-sm text-slate-500">{formatShort(giornoMappa)}</span>
+            </div>
+
+            <Gruppo titolo={`Camere (${camere.length})`} units={camere} days={days} onSelect={(u) => setAperta({ unitId: u.id, giorno: giornoMappa })} onAggiungi={() => nuovaUnita('camera')} />
+            <Gruppo titolo={`Appartamenti (${appartamenti.length})`} units={appartamenti} days={days} onSelect={(u) => setAperta({ unitId: u.id, giorno: giornoMappa })} onAggiungi={() => nuovaUnita('appartamento')} />
+
+            <div className="mt-4 flex flex-wrap gap-x-4 gap-y-1">
+              {LEGEND.map((s) => (
+                <span key={s} className="inline-flex items-center gap-1.5 text-xs text-slate-500">
+                  <span className={`w-2.5 h-2.5 rounded-full ${ROOM_STATUS_META[s].dot}`} />
+                  {ROOM_STATUS_META[s].label}
+                </span>
+              ))}
+            </div>
+            <p className="mt-1 text-xs text-slate-400">Tocca una camera per modificare ospiti, prenotazioni e dati.</p>
+          </section>
+        )}
+
+        <div className="lg:col-span-5">
+          <Moduli stat={stat} bookings={bookings} units={struttura.units} />
         </div>
-        <p className="text-xs text-slate-500">{unit.postiLetto} posti letto</p>
-
-        <div className="mt-4 space-y-3">
-          {day.leaving && <GuestRow title="In partenza oggi" b={day.leaving} />}
-          {day.current && (
-            <GuestRow
-              title={day.current.checkIn === todayISO() ? 'In arrivo oggi' : 'Ospite presente'}
-              b={day.current}
-            />
-          )}
-          {day.current?.checkIn === todayISO() && (
-            <Link
-              to={`/albergo/checkin/${day.current.id}`}
-              className="block text-center py-2.5 rounded-xl font-semibold text-teal-700 bg-teal-50 border border-teal-200"
-            >
-              Check-in ospiti {day.current.ospiti?.length ? `(${day.current.ospiti.length})` : ''}
-            </Link>
-          )}
-          {!day.current && !day.leaving && (
-            <p className="text-sm text-slate-500">Nessun ospite oggi.</p>
-          )}
-        </div>
-
-        <Link
-          to="/albergo/prenotazioni"
-          className="mt-5 block text-center py-3 rounded-xl font-semibold text-white bg-teal-600 active:bg-teal-700"
-        >
-          Vai alle prenotazioni
-        </Link>
       </div>
+
+      <DatiPeriodo
+        periodo={periodo}
+        stat={stat}
+        units={struttura.units}
+        bookings={bookings}
+        onPeriodo={setPeriodo}
+        onSelect={(u, giorno) => setAperta({ unitId: u.id, giorno: giorno ?? giornoMappa })}
+      />
+
+      {unitaAperta && aperta && <RoomPanel key={unitaAperta.id} unit={unitaAperta} day={aperta.giorno} onClose={() => setAperta(null)} />}
+      {nuova && <NuovaPrenotazione defaultDate={giornoMappa} onClose={() => setNuova(false)} />}
     </div>
   )
 }
 
-function GuestRow({ title, b }: { title: string; b: NonNullable<RoomDay['current']> }) {
-  const st = STATUS_META[b.status]
+function Kpi({ etichetta, valore, sotto, accento, allarme }: { etichetta: string; valore: ReactNode; sotto: string; accento?: boolean; allarme?: boolean }) {
   return (
-    <div className="rounded-xl border border-slate-200 p-3">
-      <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">{title}</p>
-      <p className="font-semibold text-slate-800">{b.guestName}</p>
-      <p className="text-xs text-slate-500">
-        {formatShort(b.checkIn)} → {formatShort(b.checkOut)} · {nights(b.checkIn, b.checkOut)} notti · {st.label}
-      </p>
-      {b.phone && (
-        <a href={`tel:${b.phone}`} className="text-xs text-teal-600 font-medium">📞 {b.phone}</a>
-      )}
+    <div className={`rounded-2xl border p-3 shadow-sm ${accento ? 'bg-gradient-to-br from-teal-600 to-cyan-700 border-transparent text-white' : allarme ? 'bg-amber-50 border-amber-200' : 'bg-white border-slate-200'}`}>
+      <p className={`text-[11px] font-bold uppercase tracking-wider ${accento ? 'text-teal-100' : 'text-slate-400'}`}>{etichetta}</p>
+      <p className={`num text-2xl leading-tight mt-0.5 ${accento ? 'text-white' : 'text-slate-900'}`}>{valore}</p>
+      <p className={`text-xs mt-0.5 ${accento ? 'text-teal-100' : 'text-slate-500'}`}>{sotto}</p>
+    </div>
+  )
+}
+
+function Gruppo({ titolo, units, days, onSelect, onAggiungi }: {
+  titolo: string; units: Unit[]; days: Map<string, RoomDay>; onSelect: (u: Unit) => void; onAggiungi: () => void
+}) {
+  return (
+    <div className="mt-4">
+      <h3 className="mb-2 text-xs font-bold uppercase tracking-wider text-slate-400">{titolo}</h3>
+      <div className="grid grid-cols-3 min-[420px]:grid-cols-4 sm:grid-cols-5 md:grid-cols-6 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6 gap-2">
+        {units.map((u) => {
+          const d = days.get(u.id)
+          if (!d) return null
+          const meta = ROOM_STATUS_META[d.status]
+          const ospite = (d.current ?? d.leaving)?.guestName
+          return (
+            <button key={u.id} onClick={() => onSelect(u)} aria-label={`${u.label}: ${meta.label}`}
+              className={`rounded-2xl border-2 p-2 text-left min-h-[4.75rem] flex flex-col justify-between hover:shadow-md active:scale-[0.97] transition ${meta.cell}`}>
+              <span className="flex items-start justify-between">
+                <span className="num text-2xl leading-none">{shortLabel(u)}</span>
+                <span className="text-[10px] font-semibold opacity-70">🛏 {u.postiLetto}</span>
+              </span>
+              <span className="mt-1 block text-[11px] font-semibold leading-tight truncate">{ospite ?? meta.label}</span>
+            </button>
+          )
+        })}
+        <button onClick={onAggiungi} aria-label="Aggiungi" className="rounded-2xl border-2 border-dashed border-slate-300 text-slate-400 hover:text-teal-600 hover:border-teal-400 min-h-[4.75rem] text-2xl">+</button>
+      </div>
     </div>
   )
 }

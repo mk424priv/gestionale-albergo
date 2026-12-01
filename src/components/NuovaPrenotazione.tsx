@@ -9,24 +9,31 @@ import { useBookings, hasOverlap } from '../store/bookings'
 interface Props {
   defaultDate: string
   onClose: () => void
+  /** Se presente, la finestra modifica questa prenotazione invece di crearne una. */
+  booking?: Booking
+  /** Unità già scelta (dalla camera cliccata in dashboard). */
+  unitId?: string
 }
 
 const STATUSES: BookingStatus[] = ['confermata', 'opzione', 'in_attesa']
 
-export default function NuovaPrenotazione({ defaultDate, onClose }: Props) {
-  const { bookings, addBooking } = useBookings()
+export default function NuovaPrenotazione({ defaultDate, onClose, booking, unitId: unitaIniziale }: Props) {
+  const { bookings, addBooking, updateBooking } = useBookings()
   const { struttura } = useStruttura()
   const CAMERE = camereOf(struttura.units)
   const APPARTAMENTI = appartamentiOf(struttura.units)
 
-  const [unitId, setUnitId] = useState('')
-  const [guestName, setGuestName] = useState('')
-  const [checkIn, setCheckIn] = useState(defaultDate)
-  const [checkOut, setCheckOut] = useState(addDays(defaultDate, 1))
-  const [phone, setPhone] = useState('')
-  const [email, setEmail] = useState('')
-  const [notes, setNotes] = useState('')
-  const [status, setStatus] = useState<BookingStatus>('confermata')
+  const [unitId, setUnitId] = useState(booking?.unitId ?? unitaIniziale ?? '')
+  const [guestName, setGuestName] = useState(booking?.guestName ?? '')
+  const [checkIn, setCheckIn] = useState(booking?.checkIn ?? defaultDate)
+  const [checkOut, setCheckOut] = useState(booking?.checkOut ?? addDays(defaultDate, 1))
+  const [phone, setPhone] = useState(booking?.phone ?? '')
+  const [email, setEmail] = useState(booking?.email ?? '')
+  const [notes, setNotes] = useState(booking?.notes ?? '')
+  const [status, setStatus] = useState<BookingStatus>(booking?.status ?? 'confermata')
+  const [prezzo, setPrezzo] = useState(booking?.prezzo != null ? String(booking.prezzo) : '')
+  const [incassato, setIncassato] = useState(booking?.incassato != null ? String(booking.incassato) : '')
+  const statuses = booking && !STATUSES.includes(booking.status) ? [...STATUSES, booking.status] : STATUSES
   const [error, setError] = useState('')
 
   const n = nights(checkIn, checkOut)
@@ -36,11 +43,18 @@ export default function NuovaPrenotazione({ defaultDate, onClose }: Props) {
     if (!unitId) return setError('Seleziona un’unità.')
     if (!guestName.trim()) return setError('Inserisci il nome dell’ospite.')
     if (n <= 0) return setError('La data di check-out deve essere dopo il check-in.')
-    if (hasOverlap(bookings, unitId, checkIn, checkOut)) {
+    if (hasOverlap(bookings, unitId, checkIn, checkOut, booking?.id)) {
       return setError('Quell’unità è già occupata in quelle date.')
     }
 
-    const booking: Omit<Booking, 'id'> = {
+    const num = (v: string) => (v.trim() === '' ? undefined : Number(v.replace(',', '.')))
+    const p = num(prezzo)
+    const inc = num(incassato)
+    if ((p != null && !(p >= 0)) || (inc != null && !(inc >= 0))) {
+      return setError('Prezzo e importo incassato devono essere numeri positivi.')
+    }
+
+    const dati: Omit<Booking, 'id'> = {
       unitId,
       guestName: guestName.trim(),
       checkIn,
@@ -49,8 +63,11 @@ export default function NuovaPrenotazione({ defaultDate, onClose }: Props) {
       email: email.trim() || undefined,
       notes: notes.trim() || undefined,
       status,
+      prezzo: p,
+      incassato: inc,
     }
-    addBooking(booking)
+    if (booking) updateBooking(booking.id, dati)
+    else addBooking(dati)
     onClose()
   }
 
@@ -63,7 +80,7 @@ export default function NuovaPrenotazione({ defaultDate, onClose }: Props) {
         className="relative w-full sm:max-w-md max-h-[92vh] overflow-y-auto bg-white rounded-t-3xl sm:rounded-3xl shadow-2xl"
       >
         <div className="sticky top-0 bg-white px-5 py-4 border-b border-slate-100 flex items-center justify-between">
-          <h2 className="font-bold text-lg text-slate-800">Nuova prenotazione</h2>
+          <h2 className="font-bold text-lg text-slate-800">{booking ? 'Modifica prenotazione' : 'Nuova prenotazione'}</h2>
           <button
             type="button"
             onClick={onClose}
@@ -159,6 +176,16 @@ export default function NuovaPrenotazione({ defaultDate, onClose }: Props) {
             </Field>
           </div>
 
+          {/* Importi */}
+          <div className="grid grid-cols-2 gap-3">
+            <Field label="Prezzo totale (€)">
+              <input type="number" inputMode="decimal" min={0} step="0.01" value={prezzo} onChange={(e) => setPrezzo(e.target.value)} placeholder="es. 240" className="input" />
+            </Field>
+            <Field label="Già incassato (€)">
+              <input type="number" inputMode="decimal" min={0} step="0.01" value={incassato} onChange={(e) => setIncassato(e.target.value)} placeholder="caparra o saldo" className="input" />
+            </Field>
+          </div>
+
           {/* Note */}
           <Field label="Note">
             <textarea
@@ -173,7 +200,7 @@ export default function NuovaPrenotazione({ defaultDate, onClose }: Props) {
           {/* Stato */}
           <Field label="Stato">
             <div className="flex gap-2">
-              {STATUSES.map((s) => (
+              {statuses.map((s) => (
                 <button
                   type="button"
                   key={s}

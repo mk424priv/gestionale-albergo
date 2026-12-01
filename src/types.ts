@@ -17,6 +17,10 @@ export interface Booking {
   email?: string
   notes?: string
   status: BookingStatus
+  /** Prezzo totale del soggiorno in euro. */
+  prezzo?: number
+  /** Quanto è già stato incassato (caparra o saldo), in euro. */
+  incassato?: number
   /** Ospiti registrati al check-in (dati per Alloggiati Web, ISTAT, soggiorno). */
   ospiti?: Ospite[]
   /** Stato della comunicazione alla Questura. */
