@@ -7,7 +7,7 @@ import { formatShort, todayISO } from '../lib/dates'
 import { roomDay, ROOM_STATUS_META, type RoomDay, type RoomStatus } from '../lib/roomStatus'
 import { calcolaAvvisi } from '../lib/avvisi'
 import { euro, intervallo, percento, periodoOggi, statistiche, type Periodo } from '../lib/periodo'
-import Avvisi from '../components/centro/Avvisi'
+import Riepilogo from '../components/centro/Riepilogo'
 import PeriodoBar from '../components/centro/PeriodoBar'
 import RoomPanel from '../components/centro/RoomPanel'
 import DatiPeriodo from '../components/centro/DatiPeriodo'
@@ -61,7 +61,7 @@ export default function Dashboard() {
 
   return (
     <div className="mx-auto w-full max-w-[1600px] px-3 sm:px-5 py-4 pb-12 space-y-4">
-      <Avvisi avvisi={avvisi} />
+      <Riepilogo avvisi={avvisi} bookings={bookings} units={struttura.units} struttura={struttura} today={today} />
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <PeriodoBar periodo={periodo} onChange={setPeriodo} />
