@@ -1,16 +1,19 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useState, type ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
   BedDouble, Bot, CalendarDays, ChartLine, ClipboardCheck, FileText, Landmark, Package, Settings,
   Sparkles, UserRound, UtensilsCrossed, Wallet, BarChart3, type LucideIcon,
 } from 'lucide-react'
-import { useStruttura } from '../store/struttura'
+import { useStruttura, type Struttura } from '../store/struttura'
 import { useBookings } from '../store/bookings'
 import { useTabelle } from '../store/tabelle'
+import type { Booking } from '../types'
 import { addDays, fromISO, todayISO } from '../lib/dates'
 import { calcolaAvvisi } from '../lib/avvisi'
 import { calcolaModuli, tutteLeNotifiche, urgenti, type IdModulo, type Modulo, type Notifica } from '../lib/moduli'
 import { euro, intervallo, percento, statistiche } from '../lib/periodo'
+import { roomDay, ROOM_STATUS_META } from '../lib/roomStatus'
+import { ultimaCopia } from '../lib/copia'
 import { useMedia } from '../lib/useMedia'
 import Cruscotto, { type Quale } from '../components/centro/Cruscotto'
 import RoomPanel from '../components/centro/RoomPanel'
@@ -19,23 +22,35 @@ import Pannello from '../components/centro/Pannello'
 const ICONE: Record<IdModulo, LucideIcon> = {
   camere: BedDouble, prenotazioni: CalendarDays, ospiti: UserRound, questura: FileText,
   adempimenti: ClipboardCheck, imposta: Landmark, istat: BarChart3, incassi: Wallet, pulizie: Sparkles,
-  ristorante: UtensilsCrossed, magazzino: Package, andamento: ChartLine, impostazioni: Settings,
+  ristorante: UtensilsCrossed, magazzino: Package, andamento: ChartLine, impostazioni: Settings, agente: Bot,
 }
+
+// Cornice intorno al pannello: 4 sopra, 3 a destra, 4 sotto, 3 a sinistra.
+const SOPRA: IdModulo[] = ['camere', 'prenotazioni', 'incassi', 'pulizie']
+const DESTRA: IdModulo[] = ['andamento', 'ospiti', 'istat']
+const SOTTO: IdModulo[] = ['ristorante', 'magazzino', 'agente', 'impostazioni']
+const SINISTRA: IdModulo[] = ['questura', 'adempimenti', 'imposta']
 
 // Moduli senza una pagina propria: aprono un pannello di dettaglio.
 const PANNELLO: Partial<Record<IdModulo, Quale>> = { pulizie: 'pulizie' }
 
-const DESCRIZIONE_IN_ARRIVO: Partial<Record<IdModulo, string>> = {
-  ospiti: 'Anagrafica degli ospiti: storico dei soggiorni, preferenze, consensi privacy e marketing.',
-  imposta: 'Calcolo dell’imposta di soggiorno per ospite e notte, esenzioni, versamenti al Comune e riepilogo per la dichiarazione annuale.',
-  istat: 'Arrivi e presenze per provenienza, pronti per il portale statistico della Regione.',
-  ristorante: 'Coperti, cassa, menù con allergeni e registri HACCP.',
-  magazzino: 'Prodotti con codice a barre o foto, scorte e acquisti ricorrenti.',
+const DESCRIZIONE: Partial<Record<IdModulo, { breve: string; punti: string[]; lunga: string }>> = {
+  ospiti: { breve: 'Anagrafica di chi ha soggiornato da te.', punti: ['Storico dei soggiorni', 'Consensi privacy'],
+    lunga: 'Anagrafica degli ospiti: storico dei soggiorni, preferenze, consensi privacy e marketing.' },
+  istat: { breve: 'Movimento dei clienti per la Regione.', punti: ['Arrivi, presenze, provenienza', 'Invio al portale regionale'],
+    lunga: 'Arrivi e presenze per provenienza, pronti per il portale statistico della Regione.' },
+  ristorante: { breve: 'coperti, cassa, allergeni e HACCP', punti: [], lunga: 'Coperti, cassa, menù con allergeni e registri HACCP.' },
+  magazzino: { breve: 'scorte, codici a barre e acquisti', punti: [], lunga: 'Prodotti con codice a barre o foto, scorte e acquisti ricorrenti.' },
+  agente: { breve: 'controlli, avvisi e telefonate', punti: [],
+    lunga: 'Un assistente che controlla tutto il gestionale, ti avvisa delle scadenze e risponde o telefona per la struttura. Dirà sempre agli ospiti che è un sistema automatico, come chiede la legge europea sull’intelligenza artificiale.' },
 }
+
+const GIORNI = ['D', 'L', 'M', 'M', 'G', 'V', 'S']
+const giornoBreve = (iso: string) => GIORNI[fromISO(iso).getDay()]
 
 /**
  * Centro di controllo: un pannello centrale fisso con i numeri del giorno e
- * tutte le notifiche, e intorno, a cerchio, tutti i moduli del gestionale.
+ * tutte le notifiche; intorno, come una cornice, tutti i moduli del gestionale.
  */
 export default function CentroControllo() {
   const { struttura } = useStruttura()
@@ -43,17 +58,20 @@ export default function CentroControllo() {
   const { pronte } = useTabelle()
   const navigate = useNavigate()
   const today = todayISO()
-  const cerchio = useMedia('(min-width: 1024px) and (min-height: 640px)')
+  const cornice = useMedia('(min-width: 1180px) and (min-height: 660px)')
   const [pannello, setPannello] = useState<Quale | null>(null)
-  const [inArrivo, setInArrivo] = useState<Modulo | null>(null)
+  const [info, setInfo] = useState<Modulo | null>(null)
   const [camera, setCamera] = useState<{ unitId: string; giorno: string } | null>(null)
 
-  const moduli = useMemo(() => calcolaModuli({ bookings, struttura, today, tabellePronte: pronte }), [bookings, struttura, today, pronte])
+  const copia = ultimaCopia()
+  const moduli = useMemo(() => calcolaModuli({ bookings, struttura, today, tabellePronte: pronte, ultimaCopia: copia }), [bookings, struttura, today, pronte, copia])
   const avvisi = useMemo(() => calcolaAvvisi({ bookings, struttura, today, tabellePronte: pronte }), [bookings, struttura, today, pronte])
+  const contenuti = useContenuti(struttura, bookings, today, pronte)
   const feed = tutteLeNotifiche(moduli)
+  const byId = (id: IdModulo) => moduli.find((m) => m.id === id)!
 
   function apriModulo(m: Modulo) {
-    if (m.stato === 'in_arrivo' && !m.to) return setInArrivo(m)
+    if (m.stato === 'in_arrivo' && !m.to) return setInfo(m)
     const q = PANNELLO[m.id]
     if (q) return setPannello(q)
     if (m.to) navigate(m.to)
@@ -64,40 +82,42 @@ export default function CentroControllo() {
     if (q) setPannello(q)
   }
 
-  const hub = <Hub moduli={moduli} feed={feed} today={today} onNotifica={apriNotifica} />
+  const hub = <Hub moduli={moduli} feed={feed} today={today} onNotifica={apriNotifica} due={cornice} />
   const unitaCamera = camera ? struttura.units.find((u) => u.id === camera.unitId) : undefined
+  const posto = (id: IdModulo, col: number, row: number, verticale?: boolean) => (
+    <div key={id} className="min-h-0 min-w-0" style={{ gridColumn: col, gridRow: row }}>
+      <Tile m={byId(id)} verticale={verticale} onClick={() => apriModulo(byId(id))}>{contenuti[id]}</Tile>
+    </div>
+  )
 
   return (
-    <div className="h-full w-full mx-auto max-w-[1800px] px-2.5 sm:px-5 py-2 sm:py-4 overflow-hidden">
-      {cerchio ? (
-        <div className="relative h-full w-full">
-          <Collegamenti moduli={moduli} />
-          <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[min(44%,44rem)] h-[50%] z-10">{hub}</div>
-          {moduli.map((m, i) => {
-            const { x, y } = posizione(i, moduli.length)
-            return (
-              <div key={m.id} className="absolute z-20 -translate-x-1/2 -translate-y-1/2 w-[clamp(9.5rem,13vw,11.5rem)]" style={{ left: `${x}%`, top: `${y}%` }}>
-                <Satellite m={m} onClick={() => apriModulo(m)} />
-              </div>
-            )
-          })}
-        </div>
-      ) : (
-        <div className="h-full flex flex-col gap-2.5">
-          <div className="flex-1 min-h-0">{hub}</div>
-          <nav aria-label="Moduli" className="shrink-0 grid grid-cols-4 sm:grid-cols-5 md:grid-cols-7 gap-1.5 sm:gap-2">
-            {moduli.map((m) => <Satellite key={m.id} m={m} compatto onClick={() => apriModulo(m)} />)}
-          </nav>
-        </div>
-      )}
+    <div className="cc-sfondo h-full w-full">
+      <div className="h-full w-full mx-auto max-w-[1800px] px-2.5 sm:px-5 py-2 sm:py-3.5 overflow-hidden">
+        {cornice ? (
+          <div className="h-full w-full grid gap-3 grid-cols-[minmax(13rem,15rem)_repeat(4,minmax(0,1fr))_minmax(13rem,15rem)] grid-rows-[5.4rem_repeat(3,minmax(0,1fr))_5.4rem]">
+            {SOPRA.map((id, i) => posto(id, i + 2, 1))}
+            {DESTRA.map((id, i) => posto(id, 6, i + 2, true))}
+            {SOTTO.map((id, i) => posto(id, i + 2, 5))}
+            {SINISTRA.map((id, i) => posto(id, 1, i + 2, true))}
+            <div className="col-start-2 col-end-6 row-start-2 row-end-5 min-h-0">{hub}</div>
+          </div>
+        ) : (
+          <div className="h-full flex flex-col gap-2.5">
+            <div className="flex-1 min-h-0">{hub}</div>
+            <nav aria-label="Moduli" className="shrink-0 grid grid-cols-4 sm:grid-cols-7 gap-x-2 gap-y-2.5 pt-1">
+              {moduli.map((m) => <Compatto key={m.id} m={m} onClick={() => apriModulo(m)} />)}
+            </nav>
+          </div>
+        )}
+      </div>
 
       <Cruscotto units={struttura.units} bookings={bookings} day={today} today={today} avvisi={avvisi}
         ristorante={struttura.moduli.ristorante} soloPannelli aperto={pannello} onAperto={setPannello}
         onSelect={(u, g) => setCamera({ unitId: u.id, giorno: g ?? today })} />
 
-      {inArrivo && (
-        <Pannello icona={ICONE[inArrivo.id]} titolo={inArrivo.nome} sotto="Modulo in arrivo" onClose={() => setInArrivo(null)}>
-          <p className="text-stone-600">{DESCRIZIONE_IN_ARRIVO[inArrivo.id] ?? 'Questa funzione arriverà nelle prossime versioni.'}</p>
+      {info && (
+        <Pannello icona={ICONE[info.id]} titolo={info.nome} sotto="Modulo in arrivo" onClose={() => setInfo(null)}>
+          <p className="text-stone-600">{DESCRIZIONE[info.id]?.lunga ?? 'Questa funzione arriverà nelle prossime versioni.'}</p>
           <p className="text-sm text-stone-500">Quando sarà pronta, le sue notifiche compariranno da sole nel centro di controllo.</p>
         </Pannello>
       )}
@@ -106,45 +126,175 @@ export default function CentroControllo() {
   )
 }
 
-/** Punto dell'ellisse per il modulo i di n, partendo dall'alto in senso orario (in % del contenitore). */
-const RX = 42, RY = 44
-function posizione(i: number, n: number) {
-  const a = -Math.PI / 2 + (2 * Math.PI * i) / n
-  return { x: 50 + RX * Math.cos(a), y: 50 + RY * Math.sin(a) }
+/** Dati vivi mostrati dentro i riquadri della cornice. */
+function useContenuti(struttura: Struttura, bs: Booking[], oggi: string, tabelle: boolean): Partial<Record<IdModulo, ReactNode>> {
+  return useMemo(() => {
+    const units = struttura.units
+    const nome = (id: string) => units.find((u) => u.id === id)?.label.replace(/^Camera /, '') ?? ''
+    const settimana = Array.from({ length: 7 }, (_, i) => addDays(oggi, i))
+    const passati = Array.from({ length: 7 }, (_, i) => addDays(oggi, i - 6))
+    const ieri = addDays(oggi, -1)
+    const schedine = bs.filter((b) => (b.checkIn === oggi || b.checkIn === ieri) && !b.alloggiati)
+      .sort((x, y) => x.checkIn.localeCompare(y.checkIn))
+    const aperti = bs.filter((b) => (b.prezzo ?? 0) > 0 && (b.prezzo ?? 0) > (b.incassato ?? 0))
+    const dovuto = aperti.reduce((s, b) => s + (b.prezzo ?? 0), 0)
+    const preso = aperti.reduce((s, b) => s + (b.incassato ?? 0), 0)
+    const pulire = bs.filter((b) => b.checkOut === oggi)
+    const voce = (ok: boolean, testo: string, stato: string) => ({ ok, testo, stato })
+    const adempimenti = [
+      voce(!!struttura.partitaIva, 'Partita IVA', struttura.partitaIva ? 'ok' : 'manca'),
+      voce(!!struttura.cin, 'Codice CIN', struttura.cin ? 'ok' : 'manca'),
+      voce(tabelle, 'Tabelle Alloggiati', tabelle ? 'ok' : 'mancano'),
+      voce(!!struttura.comune, 'Comune', struttura.comune ? 'ok' : 'manca'),
+    ].sort((x, y) => Number(x.ok) - Number(y.ok)).slice(0, 3)
+    const fatt = passati.map((g) => statistiche(bs, units, g, addDays(g, 1)).fatturato)
+    const stati = units.map((u) => roomDay(bs, u.id, oggi).status)
+    const cfg = struttura.imposta
+
+    return {
+      camere: (
+        <span className="grid gap-[2px]" style={{ gridTemplateColumns: `repeat(${Math.max(units.length, 1)}, minmax(0,1fr))` }}>
+          {stati.map((s, i) => <i key={i} className={`h-2.5 rounded-[3px] ${s === 'libera' ? 'bg-stone-200' : ROOM_STATUS_META[s].dot}`} />)}
+        </span>
+      ),
+      prenotazioni: <Barre valori={settimana.map((g) => bs.filter((b) => b.checkIn === g).length)} oggi={0} compatte />,
+      incassi: <Progresso v={dovuto ? preso / dovuto : 1} />,
+      pulizie: <Progresso v={pulire.length ? 0 : 1} ambra />,
+      questura: schedine.length
+        ? <Righe righe={schedine.slice(0, 3).map((b) => ({ tono: b.checkIn === ieri ? 'c' : 'a', testo: `${b.guestName} · ${nome(b.unitId)}`, valore: b.checkIn === ieri ? 'ieri' : 'oggi' }))} />
+        : <Righe righe={[{ tono: 'ok', testo: 'Tutto comunicato', valore: '' }]} />,
+      adempimenti: <Righe righe={adempimenti.map((v) => ({ tono: v.ok ? 'ok' : 'a', testo: v.testo, valore: v.stato }))} />,
+      imposta: cfg?.attiva
+        ? <Righe righe={[{ tono: 'n', testo: `${euro(cfg.tariffa)} a persona per notte`, valore: '' }, { tono: 'n', testo: cfg.maxNotti ? `fino a ${cfg.maxNotti} notti` : 'senza limite di notti', valore: '' }]} />
+        : <Righe righe={[{ tono: 'a', testo: 'Tariffa del Comune', valore: 'manca' }, { tono: 'n', testo: 'Esenzioni e notti massime', valore: '' }]} />,
+      andamento: <Barre valori={fatt} etichette={passati.map(giornoBreve)} oggi={6} />,
+      ospiti: <Righe righe={DESCRIZIONE.ospiti!.punti.map((p) => ({ tono: 'n', testo: p, valore: '' }))} />,
+      istat: <Righe righe={DESCRIZIONE.istat!.punti.map((p) => ({ tono: 'n', testo: p, valore: '' }))} />,
+    }
+  }, [struttura, bs, oggi, tabelle])
 }
 
-function Collegamenti({ moduli }: { moduli: Modulo[] }) {
+/* ---------- Riquadri della cornice ---------- */
+
+function Tile({ m, verticale, onClick, children }: { m: Modulo; verticale?: boolean; onClick: () => void; children?: ReactNode }) {
+  const Icona = ICONE[m.id]
+  const n = m.notifiche.length
+  const urgente = m.notifiche.some((x) => x.tono === 'critico' || x.tono === 'attenzione')
+  const spento = m.stato !== 'attivo'
+  const stato = m.stato === 'in_arrivo' ? 'In arrivo' : m.stato === 'spento' ? 'Non attivo' : ''
+  const sotto = spento ? (DESCRIZIONE[m.id]?.breve ?? m.sotto) : m.sotto
+  const aria = `${m.nome}${m.valore && !spento ? `: ${m.valore} ${m.sotto}` : ''}${n ? `, ${n} notifiche` : ''}${stato ? `, ${stato}` : ''}`
+  const cls = `cc-tile text-left w-full h-full ${spento ? 'spento' : ''} ${urgente ? 'vivo' : ''}`
+  const badge = n > 0 && <span className={`cc-badge ${urgente ? 'u' : ''}`}>{n}</span>
+  const pill = stato && verticale
+    ? <span className="ml-auto shrink-0 text-[10.5px] font-extrabold px-2 py-0.5 rounded-full bg-stone-100 text-stone-600">{stato}</span>
+    : null
+
+  if (verticale) {
+    return (
+      <button onClick={onClick} aria-label={aria} className={`${cls} flex flex-col gap-1.5 px-3.5 py-3`}>
+        <span className="flex items-center gap-2.5 w-full">
+          <span className="cc-ic w-9 h-9"><Icona size={19} strokeWidth={1.9} aria-hidden /></span>
+          <span className="text-[13.5px] font-bold text-marca truncate">{m.nome}</span>
+          {pill}
+        </span>
+        {m.valore && !spento
+          ? <span className="flex items-baseline gap-2 min-w-0 w-full"><span className="cc-num text-[28px] text-ink shrink-0">{m.valore}</span><span className="text-[11.5px] text-stone-500 truncate">{m.sotto}</span></span>
+          : <span className="text-[11.5px] leading-snug text-stone-500">{sotto}</span>}
+        <span className={`flex-1 min-h-0 w-full flex flex-col overflow-hidden ${m.id === 'andamento' ? 'justify-end' : 'justify-start pt-0.5'}`}>{children}</span>
+        {badge}
+      </button>
+    )
+  }
   return (
-    <svg aria-hidden className="absolute inset-0 w-full h-full" viewBox="0 0 100 100" preserveAspectRatio="none">
-      <ellipse cx="50" cy="50" rx={RX} ry={RY} fill="none" stroke="var(--color-sabbia)" strokeWidth="1" vectorEffect="non-scaling-stroke" />
-      {moduli.map((m, i) => {
-        const { x, y } = posizione(i, moduli.length)
-        const viva = m.notifiche.length > 0
-        return (
-          <line key={m.id} x1="50" y1="50" x2={x} y2={y} vectorEffect="non-scaling-stroke"
-            stroke={viva ? 'var(--color-ambra)' : 'var(--color-sabbia)'} strokeWidth={viva ? 1.5 : 1}
-            strokeDasharray={m.stato === 'in_arrivo' ? '3 4' : undefined} className={viva ? 'linea-viva' : ''} />
-        )
-      })}
-    </svg>
+    <button onClick={onClick} aria-label={aria} className={`${cls} flex items-center gap-3 px-3.5 py-2`}>
+      <span className="cc-ic w-10 h-10"><Icona size={20} strokeWidth={1.9} aria-hidden /></span>
+      <span className="flex-1 min-w-0 flex flex-col gap-0.5">
+        <span className="flex items-center gap-2"><span className="text-[13.5px] font-bold text-marca truncate">{m.nome}</span>{pill}</span>
+        <span className="flex items-baseline gap-2 min-w-0">
+          {m.valore && !spento && <span className="cc-num text-[23px] text-ink shrink-0">{m.valore}</span>}
+          <span className="text-[11.5px] text-stone-500 truncate">{stato ? `${stato} · ${sotto}` : sotto}</span>
+        </span>
+        {children && !spento && <span className="mt-1 block">{children}</span>}
+      </span>
+      {badge}
+    </button>
   )
 }
 
+function Compatto({ m, onClick }: { m: Modulo; onClick: () => void }) {
+  const Icona = ICONE[m.id]
+  const n = m.notifiche.length
+  const urgente = m.notifiche.some((x) => x.tono === 'critico' || x.tono === 'attenzione')
+  const spento = m.stato !== 'attivo'
+  const stato = m.stato === 'in_arrivo' ? 'In arrivo' : m.stato === 'spento' ? 'Non attivo' : ''
+  return (
+    <button onClick={onClick} aria-label={`${m.nome}${m.valore && !spento ? `: ${m.valore} ${m.sotto}` : ''}${n ? `, ${n} notifiche` : ''}${stato ? `, ${stato}` : ''}`}
+      className={`cc-tile min-w-0 px-1.5 py-1.5 flex flex-col items-center gap-0.5 text-center ${spento ? 'spento' : ''} ${urgente ? 'vivo' : ''}`}>
+      <span className="cc-ic w-7 h-7 !rounded-[9px]"><Icona size={16} strokeWidth={1.9} aria-hidden /></span>
+      <span className="w-full text-[11px] font-bold leading-tight truncate text-marca">{m.nome}</span>
+      <span className={`w-full leading-tight truncate ${m.valore && !spento ? 'cc-num text-[15px] text-ink' : 'text-[10px] text-stone-500'}`}>{(!spento && m.valore) || stato || ' '}</span>
+      {n > 0 && <span className={`cc-badge ${urgente ? 'u' : ''}`}>{n}</span>}
+    </button>
+  )
+}
+
+type TonoRiga = 'c' | 'a' | 'ok' | 'n'
+const PUNTO: Record<TonoRiga, string> = { c: 'bg-[#ef5a2a]', a: 'bg-ambra', ok: 'bg-[#2f9e62]', n: 'bg-stone-300' }
+function Righe({ righe }: { righe: { tono: TonoRiga; testo: string; valore: string }[] }) {
+  return (
+    <span className="block w-full">
+      {righe.map((r, i) => (
+        <span key={i} className="cc-riga flex items-center gap-2 py-[5px] text-[11.8px] leading-tight">
+          <i className={`w-[7px] h-[7px] rounded-full shrink-0 ${PUNTO[r.tono]}`} aria-hidden />
+          <b className="font-bold text-ink truncate">{r.testo}</b>
+          {r.valore && <span className="ml-auto shrink-0 text-stone-500">{r.valore}</span>}
+        </span>
+      ))}
+    </span>
+  )
+}
+
+function Barre({ valori, etichette, oggi, compatte }: { valori: number[]; etichette?: string[]; oggi?: number; compatte?: boolean }) {
+  const max = Math.max(...valori, 1e-9)
+  return (
+    <span className={`flex items-end gap-1 w-full ${compatte ? 'h-3.5' : 'h-full min-h-10 max-h-28'}`}>
+      {valori.map((v, i) => (
+        <span key={i} className="flex-1 h-full flex flex-col items-center justify-end gap-0.5">
+          <u className={`block w-full rounded-t-[4px] rounded-b-[2px] no-underline ${v === 0 ? 'bg-stone-200' : i === oggi ? 'bg-ambra' : 'bg-notte-600'}`}
+            style={{ height: `${Math.max(v === 0 ? 12 : 18, (v / max) * 100)}%` }} />
+          {etichette && <small className="text-[9.5px] font-bold text-stone-500">{etichette[i]}</small>}
+        </span>
+      ))}
+    </span>
+  )
+}
+
+function Progresso({ v, ambra }: { v: number; ambra?: boolean }) {
+  return (
+    <span className="block h-1.5 w-full rounded-full overflow-hidden bg-stone-200">
+      <span className={`block h-full rounded-full ${ambra ? 'bg-ambra' : 'bg-notte-600'}`} style={{ width: `${Math.round(Math.min(Math.max(v, 0), 1) * 100)}%` }} />
+    </span>
+  )
+}
+
+/* ---------- Pannello centrale ---------- */
+
 const TONO_PUNTO: Record<Notifica['tono'], string> = {
-  critico: 'bg-[#c2410c] shadow-[0_0_10px_2px_rgba(194,65,12,0.45)]',
+  critico: 'bg-[#ef5a2a] shadow-[0_0_10px_2px_rgba(239,90,42,0.55)]',
   attenzione: 'bg-ambra shadow-[0_0_10px_2px_rgba(233,162,59,0.55)]',
-  info: 'bg-notte-500',
+  info: 'bg-[#6f9bd6]',
   ok: 'bg-[#2f9e62]',
 }
 const TONO_NOME: Record<Notifica['tono'], string> = { critico: 'Urgente', attenzione: 'Da fare', info: 'Informazione', ok: 'In regola' }
 
-function Hub({ moduli, feed, today, onNotifica }: { moduli: Modulo[]; feed: Notifica[]; today: string; onNotifica: (n: Notifica) => void }) {
+function Hub({ moduli, feed, today, onNotifica, due }: { moduli: Modulo[]; feed: Notifica[]; today: string; onNotifica: (n: Notifica) => void; due: boolean }) {
   const { struttura } = useStruttura()
   const { bookings } = useBookings()
   const units = struttura.units
   const nomeModulo = (id: IdModulo) => moduli.find((m) => m.id === id)?.nome ?? ''
 
-  const dati = useMemo(() => {
+  const d = useMemo(() => {
     const giorni = Array.from({ length: 14 }, (_, i) => addDays(today, i - 6))
     const occ = giorni.map((g) => statistiche(bookings, units, g, addDays(g, 1)).occupazione)
     const { da, a } = intervallo({ vista: 'mese', ref: today })
@@ -153,14 +303,19 @@ function Hub({ moduli, feed, today, onNotifica }: { moduli: Modulo[]; feed: Noti
     let cumulato = 0
     const fatt = giorniMese.map((g) => (cumulato += statistiche(bookings, units, g, addDays(g, 1)).fatturato))
     const mese = statistiche(bookings, units, da, a)
-    const oggi = statistiche(bookings, units, today, addDays(today, 1))
-    const saldi = bookings.reduce((s, b) => s + Math.max((b.prezzo ?? 0) - (b.incassato ?? 0), 0), 0)
-    const aperti = bookings.filter((b) => (b.prezzo ?? 0) > (b.incassato ?? 0)).length
+    const presenti = new Set(bookings.filter((b) => b.checkIn <= today && today < b.checkOut).map((b) => b.unitId)).size
+    const aperti = bookings.filter((b) => (b.prezzo ?? 0) > (b.incassato ?? 0))
+    const saldi = aperti.reduce((s, b) => s + (b.prezzo ?? 0) - (b.incassato ?? 0), 0)
+    const preso = aperti.reduce((s, b) => s + (b.incassato ?? 0), 0)
+    const domani = addDays(today, 1)
     return {
-      occ, fatt, oggiIdx: 6, mese, oggi, saldi, aperti,
+      fatt, mese, presenti, saldi, preso, aperti: aperti.length,
+      media: occ.reduce((s, x) => s + x, 0) / occ.length,
+      oggiOcc: statistiche(bookings, units, today, domani).occupazione,
       arrivi: bookings.filter((b) => b.checkIn === today).length,
       partenze: bookings.filter((b) => b.checkOut === today).length,
-      domani: bookings.filter((b) => b.checkIn === addDays(today, 1)).length,
+      arriviDomani: bookings.filter((b) => b.checkIn === domani).length,
+      partenzeDomani: bookings.filter((b) => b.checkOut === domani).length,
     }
   }, [bookings, units, today])
 
@@ -168,52 +323,67 @@ function Hub({ moduli, feed, today, onNotifica }: { moduli: Modulo[]; feed: Noti
   const giorno = fromISO(today).toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long' })
   const data = giorno.charAt(0).toUpperCase() + giorno.slice(1)
   const nomeMese = fromISO(today).toLocaleDateString('it-IT', { month: 'long' })
+  const n = (x: number, uno: string, molti: string) => `${x} ${x === 1 ? uno : molti}`
 
   return (
-    <section aria-label="Situazione di oggi" className="hub h-full rounded-[28px] bg-white border border-sabbia flex flex-col overflow-hidden">
-      <header className="shrink-0 px-4 sm:px-5 pt-3.5 sm:pt-4 pb-2.5 flex items-center gap-3 border-b border-sabbia/70">
-        <span className="relative w-10 h-10 shrink-0 rounded-full bg-notte-700 text-ambra flex items-center justify-center shadow-[0_0_18px_rgba(233,162,59,0.35)]">
-          <Bot size={20} aria-hidden />
-          <span className="absolute -right-0.5 -bottom-0.5 w-3 h-3 rounded-full bg-ambra ring-2 ring-white battito" />
+    <section aria-label="Situazione di oggi" className="cc-hub h-full flex flex-col">
+      <header className="shrink-0 px-4 sm:px-6 pt-3.5 sm:pt-4 pb-2.5 flex items-center gap-3.5">
+        <span className="relative w-11 h-11 shrink-0 rounded-full flex items-center justify-center text-[#f3c27a] bg-[radial-gradient(circle_at_35%_30%,#2f5487,#132643)] shadow-[0_0_0_1px_rgba(255,255,255,0.12),0_0_26px_rgba(233,162,59,0.4)]">
+          <Bot size={21} aria-hidden />
+          <span className="absolute -right-0.5 -bottom-0.5 w-3 h-3 rounded-full bg-ambra battito" />
         </span>
         <div className="min-w-0">
-          <h1 className="text-lg sm:text-xl text-notte-700 leading-tight">Centro di controllo</h1>
-          <p className="text-xs text-stone-500 truncate">{data} · agente in preparazione</p>
+          <h1 className="text-xl sm:text-2xl leading-tight text-white">Centro di controllo</h1>
+          <p className="cc-tenue text-xs truncate">{data} · agente in preparazione</p>
         </div>
-        <span className={`ml-auto shrink-0 text-xs font-bold px-2.5 py-1 rounded-full ${nUrgenti > 0 ? 'bg-[#fbe7c6] text-[#8a4b07]' : 'bg-[#e3f3e8] text-[#1e6b43]'}`}>
+        <span className={`cc-chip ml-auto shrink-0 text-xs font-extrabold px-3 py-1.5 rounded-full ${nUrgenti === 0 ? 'ok' : ''}`}>
           {nUrgenti > 0 ? `${nUrgenti} da fare` : 'Tutto in regola'}
         </span>
       </header>
 
-      <div className="shrink-0 grid grid-cols-2 sm:grid-cols-4 divide-x divide-sabbia/70 border-b border-sabbia/70">
-        <Numero etichetta="Occupazione stanotte" valore={percento(dati.oggi.occupazione)} sotto="ultimi 7 e prossimi 7 giorni">
-          <Linea valori={dati.occ} segno={dati.oggiIdx} max={1} formato={percento} />
-        </Numero>
-        <Numero etichetta="Arrivi · partenze" valore={`${dati.arrivi} · ${dati.partenze}`} sotto={`domani ${dati.domani} ${dati.domani === 1 ? 'arrivo' : 'arrivi'}`} />
-        <Numero etichetta={`Fatturato ${nomeMese}`} valore={euro(dati.mese.fatturato)} sotto={`incassato ${euro(dati.mese.incassato)}`}>
-          <Linea valori={dati.fatt} formato={euro} />
-        </Numero>
-        <Numero etichetta="Da incassare" valore={euro(dati.saldi)} sotto={dati.aperti === 1 ? '1 saldo aperto' : `${dati.aperti} saldi aperti`} evidenza={dati.saldi > 0} />
+      <div className="cc-kpi shrink-0 mx-3 sm:mx-5 rounded-2xl grid grid-cols-2 sm:grid-cols-[1.25fr_1fr_1.35fr_1.15fr]">
+        <Kpi etichetta="Occupazione stanotte">
+          <span className="flex items-center gap-3">
+            <Anello v={d.oggiOcc} />
+            <span className="min-w-0">
+              <span className="block cc-num text-[26px] sm:text-[38px] text-white">{d.presenti}<em className="not-italic text-lg font-light">/{units.length}</em></span>
+              <span className="hidden sm:block cc-tenue text-[11px] leading-tight">camere occupate<br />media 14 giorni {percento(d.media)}</span>
+            </span>
+          </span>
+        </Kpi>
+        <Kpi etichetta="Arrivi · partenze oggi">
+          <span className="block cc-num text-[26px] sm:text-[38px] text-white">{d.arrivi} · {d.partenze}</span>
+          <span className="block cc-tenue text-[11px]">domani {n(d.arriviDomani, 'arrivo', 'arrivi')}, {n(d.partenzeDomani, 'partenza', 'partenze')}</span>
+        </Kpi>
+        <Kpi etichetta={`Fatturato di ${nomeMese}`}>
+          <span className="block cc-num text-[26px] sm:text-[38px] text-white">{euro(d.mese.fatturato)}</span>
+          <span className="hidden sm:block"><Area valori={d.fatt} formato={euro} /></span>
+          <span className="block cc-tenue text-[11px]">incassato {euro(d.mese.incassato)}</span>
+        </Kpi>
+        <Kpi etichetta="Da incassare">
+          <span className={`block cc-num text-[26px] sm:text-[38px] ${d.saldi > 0 ? 'text-[#f3c27a]' : 'text-white'}`}>{euro(d.saldi)}</span>
+          <span className="hidden sm:flex gap-1 h-1.5 rounded-full overflow-hidden my-2" aria-hidden>
+            <i className="bg-[#6f9bd6]" style={{ flex: d.preso || 0.0001 }} />
+            <i className="bg-[linear-gradient(90deg,#e9a23b,#f3c27a)]" style={{ flex: d.saldi || 0.0001 }} />
+          </span>
+          <span className="block cc-tenue text-[11px]">{n(d.aperti, 'saldo aperto', 'saldi aperti')}</span>
+        </Kpi>
       </div>
 
-      <div className="flex-1 min-h-0 flex flex-col">
-        <h2 className="shrink-0 px-4 sm:px-5 pt-2.5 pb-1 font-sans text-[11px] font-bold uppercase tracking-wider text-stone-500">
-          Notifiche · {feed.length}
+      <div className="flex-1 min-h-0 flex flex-col px-3 sm:px-5 pt-3 pb-3 sm:pb-4">
+        <h2 className="shrink-0 px-1 pb-2 font-sans text-[13px] font-extrabold text-white">
+          Notifiche <span className="cc-tenue font-semibold text-xs ml-1.5">{feed.length} in tutto, dalla più urgente</span>
         </h2>
-        <ul className="flex-1 min-h-0 overflow-y-auto px-2 sm:px-3 pb-2">
-          {feed.length === 0 && <li className="px-2 py-3 text-sm text-stone-500">Nessuna notifica: tutto in regola.</li>}
-          {feed.map((n) => (
-            <li key={n.id}>
-              <button onClick={() => onNotifica(n)} className="w-full text-left flex items-start gap-3 px-2 py-2 rounded-xl hover:bg-notte-50">
-                <span className={`mt-1.5 w-2.5 h-2.5 shrink-0 rounded-full ${TONO_PUNTO[n.tono]}`} title={TONO_NOME[n.tono]} />
-                <span className="min-w-0 flex-1">
-                  <span className="flex items-baseline gap-2">
-                    <span className="font-bold text-sm text-[#1c2433] truncate">{n.titolo}</span>
-                    <span className="ml-auto shrink-0 text-[11px] font-semibold text-stone-500">{nomeModulo(n.modulo)}</span>
-                  </span>
-                  <span className="block text-xs text-stone-500 truncate">{n.testo}</span>
-                </span>
-                <span className="sr-only">{TONO_NOME[n.tono]}</span>
+        <ul className={`flex-1 min-h-0 overflow-y-auto grid gap-2 content-start pr-0.5 ${due ? 'grid-cols-2' : 'grid-cols-1 md:grid-cols-2'}`}>
+          {feed.length === 0 && <li className="cc-tenue text-sm px-1">Nessuna notifica: tutto in regola.</li>}
+          {feed.map((x) => (
+            <li key={x.id} className="min-w-0">
+              <button onClick={() => onNotifica(x)} className={`cc-card ${x.tono === 'critico' ? 'urg' : ''} w-full h-full text-left rounded-2xl pl-3.5 pr-3 py-2.5 grid grid-cols-[auto_1fr_auto] gap-x-3 gap-y-0.5 items-center`}>
+                <span className={`row-span-2 self-start mt-1.5 w-2.5 h-2.5 rounded-full ${TONO_PUNTO[x.tono]}`} aria-hidden />
+                <span className="font-bold text-[13.5px] text-[#f4f6fa] truncate">{x.titolo}</span>
+                <span className="cc-tenue text-[11px] font-bold text-right">{nomeModulo(x.modulo)}</span>
+                <span className="cc-tenue text-[11.8px] truncate">{x.testo}<span className="sr-only">. {TONO_NOME[x.tono]}</span></span>
+                <span className="cc-azione justify-self-end text-[11.5px] font-bold px-2.5 py-1 rounded-full whitespace-nowrap">{x.azione ?? 'Apri'}</span>
               </button>
             </li>
           ))}
@@ -223,87 +393,57 @@ function Hub({ moduli, feed, today, onNotifica }: { moduli: Modulo[]; feed: Noti
   )
 }
 
-function Numero({ etichetta, valore, sotto, evidenza, children }: { etichetta: string; valore: string; sotto: string; evidenza?: boolean; children?: React.ReactNode }) {
+function Kpi({ etichetta, children }: { etichetta: string; children: ReactNode }) {
   return (
-    <div className="min-w-0 px-3 sm:px-4 py-2 sm:py-2.5 flex flex-col">
-      <span className="text-[11px] font-semibold text-stone-500 truncate">{etichetta}</span>
-      <span className={`num text-lg sm:text-xl leading-tight tabular-nums ${evidenza ? 'text-[#8a4b07]' : 'text-[#1c2433]'}`}>{valore}</span>
+    <div className="min-w-0 px-3 sm:px-4 py-2 sm:py-3 flex flex-col gap-0.5">
+      <span className="cc-tenue text-[11.5px] font-semibold truncate">{etichetta}</span>
       {children}
-      <span className="text-[10.5px] text-stone-500 truncate">{sotto}</span>
     </div>
   )
 }
 
-/** Piccolo grafico a linea di una sola serie, con il valore al passaggio del mouse. */
-function Linea({ valori, segno, max, formato }: { valori: number[]; segno?: number; max?: number; formato: (n: number) => string }) {
-  const [hover, setHover] = useState<number | null>(null)
-  const top = Math.max(max ?? 0, ...valori, 1e-9)
-  const W = 100, H = 24
-  const px = (i: number) => (valori.length < 2 ? 0 : (i / (valori.length - 1)) * W)
-  const py = (v: number) => H - 2 - (v / top) * (H - 4)
-  const punti = valori.map((v, i) => `${px(i)},${py(v)}`).join(' ')
-  const i = hover ?? segno
+function Anello({ v }: { v: number }) {
+  const r = 30, c = 2 * Math.PI * r
   return (
-    <div className="relative h-6 my-0.5" onMouseLeave={() => setHover(null)}
+    <svg viewBox="0 0 76 76" className="w-11 h-11 sm:w-[76px] sm:h-[76px] shrink-0" role="img" aria-label={`Occupazione ${percento(v)}`}>
+      <circle cx="38" cy="38" r={r} fill="none" stroke="rgba(255,255,255,0.09)" strokeWidth="7" />
+      <circle cx="38" cy="38" r={r} fill="none" stroke="#e9a23b" strokeWidth="7" strokeLinecap="round"
+        strokeDasharray={`${c * Math.min(v, 1)} ${c}`} transform="rotate(-90 38 38)" style={{ filter: 'drop-shadow(0 0 5px rgba(233,162,59,0.7))' }} />
+      <text x="38" y="44" textAnchor="middle" fill="#fff" fontSize="17" fontWeight="300">{percento(v)}</text>
+    </svg>
+  )
+}
+
+/** Area di una sola serie con sfumatura ambra e valore al passaggio del mouse. */
+function Area({ valori, formato }: { valori: number[]; formato: (n: number) => string }) {
+  const [hover, setHover] = useState<number | null>(null)
+  const W = 100, H = 30
+  const top = Math.max(...valori, 1e-9)
+  const px = (i: number) => (valori.length < 2 ? 0 : (i / (valori.length - 1)) * W)
+  const py = (v: number) => H - 2 - (v / top) * (H - 6)
+  const linea = valori.map((v, i) => `${i ? 'L' : 'M'}${px(i).toFixed(2)} ${py(v).toFixed(2)}`).join(' ')
+  return (
+    <span className="relative block h-8 my-1" onMouseLeave={() => setHover(null)}
       onMouseMove={(e) => {
         const r = e.currentTarget.getBoundingClientRect()
         setHover(Math.max(0, Math.min(valori.length - 1, Math.round(((e.clientX - r.left) / r.width) * (valori.length - 1)))))
       }}>
       <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" className="w-full h-full overflow-visible" aria-hidden>
-        <polygon points={`0,${H} ${punti} ${W},${H}`} fill="var(--color-notte-100)" opacity="0.6" />
-        <polyline points={punti} fill="none" stroke="var(--color-notte-700)" strokeWidth="2" vectorEffect="non-scaling-stroke" strokeLinejoin="round" />
-        {i != null && <line x1={px(i)} x2={px(i)} y1="0" y2={H} stroke="var(--color-ambra)" strokeWidth="1.5" vectorEffect="non-scaling-stroke" />}
+        <defs>
+          <linearGradient id="cc-area" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stopColor="#e9a23b" stopOpacity="0.5" />
+            <stop offset="1" stopColor="#e9a23b" stopOpacity="0" />
+          </linearGradient>
+        </defs>
+        <path d={`${linea} L${W} ${H} L0 ${H}Z`} fill="url(#cc-area)" />
+        <path d={linea} fill="none" stroke="#f3c27a" strokeWidth="2" vectorEffect="non-scaling-stroke" strokeLinejoin="round" />
+        {hover != null && <line x1={px(hover)} x2={px(hover)} y1="0" y2={H} stroke="#fff" strokeOpacity="0.5" strokeWidth="1" vectorEffect="non-scaling-stroke" />}
       </svg>
       {hover != null && (
-        <span className="absolute -top-6 -translate-x-1/2 px-1.5 py-0.5 rounded-md bg-notte-700 text-white text-[10.5px] font-bold whitespace-nowrap pointer-events-none" style={{ left: `${px(hover)}%` }}>
-          {formato(valori[hover])}
+        <span className="absolute -top-6 -translate-x-1/2 px-1.5 py-0.5 rounded-md bg-white text-[#13233c] text-[10.5px] font-bold whitespace-nowrap pointer-events-none" style={{ left: `${px(hover)}%` }}>
+          {hover + 1} · {formato(valori[hover])}
         </span>
       )}
-    </div>
-  )
-}
-
-function Satellite({ m, compatto, onClick }: { m: Modulo; compatto?: boolean; onClick: () => void }) {
-  const Icona = ICONE[m.id]
-  const n = m.notifiche.length
-  const urgente = m.notifiche.some((x) => x.tono === 'critico' || x.tono === 'attenzione')
-  const spento = m.stato !== 'attivo'
-  const etichettaStato = m.stato === 'in_arrivo' ? 'In arrivo' : m.stato === 'spento' ? 'Non attivo' : ''
-  const aria = `${m.nome}${m.valore ? `: ${m.valore} ${m.sotto}` : ''}${n ? `, ${n} notifiche` : ''}${etichettaStato ? `, ${etichettaStato}` : ''}`
-
-  const badge = n > 0 && (
-    <span className={`absolute -top-1.5 -right-1.5 min-w-[22px] h-[22px] px-1.5 rounded-full text-[11px] font-extrabold flex items-center justify-center ring-2 ring-crema ${
-      urgente ? 'bg-ambra text-notte-700 shadow-[0_0_12px_3px_rgba(233,162,59,0.55)]' : 'bg-notte-700 text-white'}`}>{n}</span>
-  )
-
-  if (compatto) {
-    return (
-      <button onClick={onClick} aria-label={aria}
-        className={`relative min-w-0 rounded-2xl border px-1.5 py-2 flex flex-col items-center gap-1 text-center ${
-          spento ? 'border-dashed border-sabbia bg-white/60 text-stone-500' : 'border-sabbia bg-white text-notte-700'} ${urgente ? 'satellite-vivo' : ''}`}>
-        <Icona size={20} strokeWidth={1.9} aria-hidden />
-        <span className="w-full text-[10.5px] font-bold leading-tight truncate">{m.nome}</span>
-        <span className="w-full text-[10px] text-stone-500 leading-tight truncate">{etichettaStato || m.valore || ' '}</span>
-        {badge}
-      </button>
-    )
-  }
-
-  return (
-    <button onClick={onClick} aria-label={aria}
-      className={`relative w-full rounded-2xl border px-3 py-2.5 flex items-center gap-2.5 text-left transition hover:-translate-y-px hover:shadow-md ${
-        spento ? 'border-dashed border-sabbia bg-crema/90' : 'border-sabbia bg-white'} ${urgente ? 'satellite-vivo' : ''}`}>
-      <span className={`w-10 h-10 shrink-0 rounded-xl flex items-center justify-center ${spento ? 'bg-sabbia/50 text-stone-500' : 'bg-notte-50 text-notte-700'}`}>
-        <Icona size={20} strokeWidth={1.9} aria-hidden />
-      </span>
-      <span className="min-w-0 flex flex-col">
-        <span className={`text-[13px] font-bold leading-tight truncate ${spento ? 'text-stone-500' : 'text-notte-700'}`}>{m.nome}</span>
-        {m.valore && m.stato === 'attivo'
-          ? <span className="num text-[15px] leading-tight text-[#1c2433] truncate">{m.valore}</span>
-          : <span className="text-[11px] font-semibold text-stone-500 leading-tight">{etichettaStato || m.sotto}</span>}
-        {m.valore && m.stato === 'attivo' && <span className="text-[10.5px] text-stone-500 leading-tight truncate">{m.sotto}</span>}
-      </span>
-      {badge}
-    </button>
+    </span>
   )
 }

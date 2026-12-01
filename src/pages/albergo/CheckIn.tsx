@@ -48,7 +48,7 @@ export default function CheckIn() {
   if (!booking) {
     return (
       <div className="p-6 text-center text-stone-500">
-        Prenotazione non trovata. <Link to="/albergo/prenotazioni" className="text-notte-600">Torna alle prenotazioni</Link>
+        Prenotazione non trovata. <Link to="/albergo/prenotazioni" className="text-marca">Torna alle prenotazioni</Link>
       </div>
     )
   }
@@ -123,7 +123,7 @@ export default function CheckIn() {
         per le statistiche ISTAT. Non serve conservare copia del documento.
       </p>
 
-      <div className="sticky bottom-0 z-10 bg-white border-t border-stone-100 px-5 py-4">
+      <div className="sticky bottom-0 z-10 bg-superficie border-t border-stone-100 px-5 py-4">
         <div className="max-w-md mx-auto flex items-center gap-3">
           <span className={`text-sm ${completi ? 'text-emerald-600' : 'text-amber-600'}`}>
             {saved ? 'Salvato · ' : ''}
@@ -159,7 +159,7 @@ function OspiteForm({
   const luoghiRilascio = useMemo(() => [...tabelle.comuni, ...tabelle.stati], [tabelle])
 
   return (
-    <section className="rounded-2xl bg-white border border-stone-200 p-4 space-y-3">
+    <section className="rounded-2xl bg-superficie border border-stone-200 p-4 space-y-3">
       <div className="flex items-center gap-2">
         <p className="font-semibold text-stone-700">Ospite {index + 1}</p>
         {errori.length === 0 ? (
@@ -191,7 +191,7 @@ function OspiteForm({
         <Field label="Sesso">
           <div className="flex gap-2">
             {(['M', 'F'] as const).map((s) => (
-              <button key={s} type="button" onClick={() => onChange({ sesso: s })} className={`flex-1 py-2.5 rounded-xl border text-sm font-medium ${o.sesso === s ? 'bg-notte-50 text-notte-700 border-notte-300' : 'bg-white text-stone-500 border-stone-200'}`}>
+              <button key={s} type="button" onClick={() => onChange({ sesso: s })} className={`flex-1 py-2.5 rounded-xl border text-sm font-medium ${o.sesso === s ? 'bg-notte-50 text-marca border-notte-300' : 'bg-superficie text-stone-500 border-stone-200'}`}>
                 {s}
               </button>
             ))}

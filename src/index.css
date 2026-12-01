@@ -26,6 +26,11 @@
   /* Testo secondario: più scuro del default per restare leggibile (WCAG AA) sul fondo crema. */
   --color-stone-500: #6b645c;
   --color-sabbia: #ede3d3;
+  /* Colori con nome di ruolo: cambiano tra tema chiaro e scuro. */
+  --color-superficie: #ffffff;
+  --color-ink: #1c2433;
+  --color-marca: #1f3a5f;
+  --color-su-ambra: #1f3a5f;
 }
 
 html,
@@ -40,7 +45,7 @@ body {
   -webkit-tap-highlight-color: transparent;
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
-  color: #1c2433;
+  color: var(--color-ink);
 }
 
 @layer components {
@@ -48,10 +53,10 @@ body {
     width: 100%;
     border-radius: 0.75rem;
     border: 1px solid var(--color-sabbia);
-    background: #fff;
+    background: var(--color-superficie);
+    color: var(--color-ink);
     padding: 0.625rem 0.75rem;
     font-size: 0.95rem;
-    color: #1c2433;
     outline: none;
   }
   .input:focus {
@@ -72,21 +77,215 @@ h1, h2, .font-display {
   letter-spacing: -0.02em;
 }
 
-/* Centro di controllo: tocchi luminosi su pannello, badge e collegamenti. */
-.hub {
-  box-shadow: 0 0 0 1px rgb(233 162 59 / 0.12), 0 18px 50px -18px rgb(31 58 95 / 0.35), 0 0 60px -10px rgb(233 162 59 / 0.22);
+/* Centro di controllo premium. Il pannello centrale è scuro in entrambi i temi. */
+.cc-sfondo { background: radial-gradient(60% 55% at 50% 48%, #fffaf2, transparent 75%); }
+:root[data-theme='dark'] .cc-sfondo { background: radial-gradient(65% 60% at 50% 46%, #14284a, transparent 72%); }
+.cc-tile {
+  position: relative; border-radius: 18px; border: 1px solid transparent;
+  background: linear-gradient(180deg, #fff, #fdf9f3) padding-box, linear-gradient(160deg, #fff, #e6dac6) border-box;
+  box-shadow: 0 1px 2px rgb(31 58 95 / 0.06), 0 12px 26px -16px rgb(31 58 95 / 0.28);
+  transition: transform .15s ease, box-shadow .15s ease;
 }
-.satellite-vivo {
-  border-color: rgb(233 162 59 / 0.7);
-  box-shadow: 0 0 0 1px rgb(233 162 59 / 0.25), 0 0 22px -4px rgb(233 162 59 / 0.45);
-}
+.cc-tile:hover { transform: translateY(-1px); box-shadow: 0 1px 2px rgb(31 58 95 / 0.08), 0 16px 30px -16px rgb(31 58 95 / 0.35); }
+.cc-tile.vivo { background: linear-gradient(180deg, #fff, #fffaf1) padding-box, linear-gradient(160deg, #f3c27a, #e9a23b) border-box;
+  box-shadow: 0 0 28px -8px rgb(233 162 59 / 0.55), 0 12px 26px -16px rgb(31 58 95 / 0.28); }
+.cc-tile.spento { background: linear-gradient(180deg, #fbf7f0, #f6efe4) padding-box, linear-gradient(160deg, #efe6d7, #e3d7c4) border-box; box-shadow: none; }
+.cc-ic { display: grid; place-items: center; flex: none; border-radius: 12px; color: #1f3a5f;
+  background: linear-gradient(160deg, #f1f5fb, #dde7f3); box-shadow: inset 0 1px 0 #fff, 0 1px 2px rgb(31 58 95 / 0.12); }
+.cc-tile.vivo .cc-ic { background: linear-gradient(160deg, #fff4e2, #fbe2b8); color: #8a4b07; }
+.cc-tile.spento .cc-ic { background: #efe7da; color: #6b645c; box-shadow: none; }
+.cc-badge { position: absolute; top: -8px; right: -8px; min-width: 24px; height: 24px; padding: 0 7px; border-radius: 99px;
+  display: grid; place-items: center; font-size: 12px; font-weight: 800; background: #1f3a5f; color: #fff; box-shadow: 0 0 0 3px var(--color-crema); z-index: 2; }
+.cc-badge.u { background: linear-gradient(180deg, #f2b452, #e39a2f); color: #1f3a5f; box-shadow: 0 0 0 3px var(--color-crema), 0 0 16px 3px rgb(233 162 59 / 0.55); }
+.cc-num { font-weight: 200; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; line-height: 1.05; }
+.cc-riga + .cc-riga { border-top: 1px solid var(--color-sabbia); }
+:root[data-theme='dark'] .cc-tile { background: linear-gradient(160deg, #16243a, #0e1828) padding-box, linear-gradient(160deg, rgb(255 255 255 / .16), rgb(255 255 255 / .03)) border-box; box-shadow: 0 16px 32px -20px rgb(0 0 0 / .8); }
+:root[data-theme='dark'] .cc-tile.vivo { background: linear-gradient(160deg, #1c2a3e, #111b2b) padding-box, linear-gradient(160deg, rgb(243 194 122 / .8), rgb(233 162 59 / .15)) border-box; box-shadow: 0 0 32px -10px rgb(233 162 59 / .6); }
+:root[data-theme='dark'] .cc-tile.spento { background: linear-gradient(160deg, #0f1a2a, #0b1421) padding-box, linear-gradient(160deg, rgb(255 255 255 / .09), rgb(255 255 255 / .02)) border-box; box-shadow: none; }
+:root[data-theme='dark'] .cc-ic { background: linear-gradient(160deg, rgb(111 155 214 / .28), rgb(111 155 214 / .08)); color: #cfe0f7; box-shadow: inset 0 0 0 1px rgb(255 255 255 / .09); }
+:root[data-theme='dark'] .cc-tile.vivo .cc-ic { background: linear-gradient(160deg, rgb(233 162 59 / .32), rgb(233 162 59 / .08)); color: #f6c98a; }
+:root[data-theme='dark'] .cc-tile.spento .cc-ic { background: rgb(255 255 255 / .04); color: #8b98ab; box-shadow: none; }
+:root[data-theme='dark'] .cc-badge { background: #2d4f80; }
+
+.cc-hub { position: relative; border-radius: 26px; overflow: hidden; color: #eef2f8;
+  background: radial-gradient(110% 80% at 88% -15%, rgb(233 162 59 / .2), transparent 55%), radial-gradient(80% 70% at -5% 115%, rgb(92 140 210 / .22), transparent 60%), linear-gradient(160deg, #172b4d, #0d1a2e 58%, #091322);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / .1), 0 0 0 1px rgb(233 162 59 / .25), 0 30px 60px -28px rgb(10 20 36 / .8), 0 0 90px -18px rgb(233 162 59 / .3); }
+.cc-hub::before { content: ""; position: absolute; inset: 0; pointer-events: none;
+  background-image: linear-gradient(rgb(255 255 255 / .025) 1px, transparent 1px), linear-gradient(90deg, rgb(255 255 255 / .025) 1px, transparent 1px);
+  background-size: 28px 28px; mask-image: radial-gradient(80% 70% at 50% 30%, #000, transparent); }
+.cc-hub > * { position: relative; }
+.cc-tenue { color: #a3b1c6; }
+.cc-kpi { background: rgb(255 255 255 / .035); box-shadow: inset 0 0 0 1px rgb(255 255 255 / .06); }
+.cc-kpi > * + * { border-left: 1px solid rgb(255 255 255 / .09); }
+.cc-card { background: linear-gradient(160deg, rgb(255 255 255 / .06), rgb(255 255 255 / .025)); box-shadow: inset 0 1px 0 rgb(255 255 255 / .06), inset 0 0 0 1px rgb(255 255 255 / .06); }
+.cc-card:hover { background: linear-gradient(160deg, rgb(255 255 255 / .09), rgb(255 255 255 / .04)); }
+.cc-card.urg { box-shadow: inset 0 0 0 1px rgb(239 90 42 / .5), 0 0 24px -10px rgb(239 90 42 / .6); }
+.cc-azione { background: rgb(255 255 255 / .1); color: #eef2f8; }
+.cc-card.urg .cc-azione, .cc-ambra { background: linear-gradient(180deg, #f2b452, #e39a2f); color: #13233c; }
+.cc-chip { background: rgb(233 162 59 / .14); color: #f6c98a; box-shadow: inset 0 0 0 1px rgb(233 162 59 / .4); }
+.cc-chip.ok { background: rgb(47 158 98 / .16); color: #8fe0b1; box-shadow: inset 0 0 0 1px rgb(47 158 98 / .45); }
 @keyframes battito {
   0%, 100% { box-shadow: 0 0 0 0 rgb(233 162 59 / 0.6); }
-  50% { box-shadow: 0 0 0 5px rgb(233 162 59 / 0); }
+  50% { box-shadow: 0 0 0 6px rgb(233 162 59 / 0); }
 }
 .battito { animation: battito 2.4s ease-in-out infinite; }
-@keyframes flusso { to { stroke-dashoffset: -14; } }
-.linea-viva { stroke-dasharray: 2 5; animation: flusso 1.6s linear infinite; }
+
+/* Temi: chiaro (predefinito) e scuro. Il tema scuro rimappa i colori: le scale
+   si invertono, le superfici diventano blu notte, l'ambra resta l'accento. */
+:root {
+  color-scheme: light;
+  --barra: #1f3a5f;
+  --h-bfe3cc: #bfe3cc;
+  --h-c9d7ea: #c9d7ea;
+  --h-dccdec: #dccdec;
+  --h-ede6da: #ede6da;
+  --h-f2d7a6: #f2d7a6;
+  --h-f3faf5: #f3faf5;
+  --h-f4f7fb: #f4f7fb;
+  --h-f9f5fc: #f9f5fc;
+  --h-fff8ec: #fff8ec;
+  --h-1e6b43: #1e6b43;
+  --h-1f4e79: #1f4e79;
+  --h-2f9e62: #2f9e62;
+  --h-5b3a86: #5b3a86;
+  --h-5b5040: #5b5040;
+  --h-7c5bb0: #7c5bb0;
+  --h-8a4b07: #8a4b07;
+  --h-a3291c: #a3291c;
+  --h-b45309: #b45309;
+  --h-c2410c: #c2410c;
+  --h-cbbfae: #cbbfae;
+  --h-d8efe0: #d8efe0;
+  --h-dce6f3: #dce6f3;
+  --h-dcebf7: #dcebf7;
+  --h-e3f3e8: #e3f3e8;
+  --h-ebe1f5: #ebe1f5;
+  --h-ede3d3: #ede3d3;
+  --h-f1ece4: #f1ece4;
+  --h-fbe2df: #fbe2df;
+  --h-fbe7c6: #fbe7c6;
+  --h-fbebcd: #fbebcd;
+}
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --barra: #0e1828;
+  --h-bfe3cc: color-mix(in oklab, #bfe3cc 18%, #121c2c);
+  --h-c9d7ea: color-mix(in oklab, #c9d7ea 18%, #121c2c);
+  --h-dccdec: color-mix(in oklab, #dccdec 18%, #121c2c);
+  --h-ede6da: color-mix(in oklab, #ede6da 18%, #121c2c);
+  --h-f2d7a6: color-mix(in oklab, #f2d7a6 18%, #121c2c);
+  --h-f3faf5: color-mix(in oklab, #f3faf5 18%, #121c2c);
+  --h-f4f7fb: color-mix(in oklab, #f4f7fb 18%, #121c2c);
+  --h-f9f5fc: color-mix(in oklab, #f9f5fc 18%, #121c2c);
+  --h-fff8ec: color-mix(in oklab, #fff8ec 18%, #121c2c);
+  --color-superficie: #121c2c;
+  --color-crema: #0b1320;
+  --color-sabbia: #263450;
+  --color-ink: #e9edf3;
+  --color-marca: #c3d4ec;
+  --color-notte-50: #16243b;
+  --color-notte-100: #1c2d48;
+  --color-notte-200: #27395a;
+  --color-notte-300: #3b5379;
+  --color-amber-50: oklch(27.9% 0.077 45.635);
+  --color-amber-100: oklch(41.4% 0.112 45.904);
+  --color-amber-200: oklch(47.3% 0.137 46.201);
+  --color-amber-300: oklch(55.5% 0.163 48.998);
+  --color-amber-400: oklch(66.6% 0.179 58.318);
+  --color-amber-500: oklch(76.9% 0.188 70.08);
+  --color-amber-600: oklch(82.8% 0.189 84.429);
+  --color-amber-700: oklch(87.9% 0.169 91.605);
+  --color-amber-800: oklch(92.4% 0.12 95.746);
+  --color-amber-900: oklch(96.2% 0.059 95.617);
+  --color-amber-950: oklch(98.7% 0.022 95.277);
+  --color-emerald-50: oklch(26.2% 0.051 172.552);
+  --color-emerald-100: oklch(37.8% 0.077 168.94);
+  --color-emerald-200: oklch(43.2% 0.095 166.913);
+  --color-emerald-300: oklch(50.8% 0.118 165.612);
+  --color-emerald-400: oklch(59.6% 0.145 163.225);
+  --color-emerald-500: oklch(69.6% 0.17 162.48);
+  --color-emerald-600: oklch(76.5% 0.177 163.223);
+  --color-emerald-700: oklch(84.5% 0.143 164.978);
+  --color-emerald-800: oklch(90.5% 0.093 164.15);
+  --color-emerald-900: oklch(95% 0.052 163.051);
+  --color-emerald-950: oklch(97.9% 0.021 166.113);
+  --color-fuchsia-50: oklch(29.3% 0.136 325.661);
+  --color-fuchsia-100: oklch(40.1% 0.17 325.612);
+  --color-fuchsia-200: oklch(45.2% 0.211 324.591);
+  --color-fuchsia-300: oklch(51.8% 0.253 323.949);
+  --color-fuchsia-400: oklch(59.1% 0.293 322.896);
+  --color-fuchsia-500: oklch(66.7% 0.295 322.15);
+  --color-fuchsia-600: oklch(74% 0.238 322.16);
+  --color-fuchsia-700: oklch(83.3% 0.145 321.434);
+  --color-fuchsia-800: oklch(90.3% 0.076 319.62);
+  --color-fuchsia-900: oklch(95.2% 0.037 318.852);
+  --color-fuchsia-950: oklch(97.7% 0.017 320.058);
+  --color-red-50: oklch(25.8% 0.092 26.042);
+  --color-red-100: oklch(39.6% 0.141 25.723);
+  --color-red-200: oklch(44.4% 0.177 26.899);
+  --color-red-300: oklch(50.5% 0.213 27.518);
+  --color-red-400: oklch(57.7% 0.245 27.325);
+  --color-red-500: oklch(63.7% 0.237 25.331);
+  --color-red-600: oklch(70.4% 0.191 22.216);
+  --color-red-700: oklch(80.8% 0.114 19.571);
+  --color-red-800: oklch(88.5% 0.062 18.334);
+  --color-red-900: oklch(93.6% 0.032 17.717);
+  --color-red-950: oklch(97.1% 0.013 17.38);
+  --color-rose-50: oklch(27.1% 0.105 12.094);
+  --color-rose-100: oklch(41% 0.159 10.272);
+  --color-rose-200: oklch(45.5% 0.188 13.697);
+  --color-rose-300: oklch(51.4% 0.222 16.935);
+  --color-rose-400: oklch(58.6% 0.253 17.585);
+  --color-rose-500: oklch(64.5% 0.246 16.439);
+  --color-rose-600: oklch(71.2% 0.194 13.428);
+  --color-rose-700: oklch(81% 0.117 11.638);
+  --color-rose-800: oklch(89.2% 0.058 10.001);
+  --color-rose-900: oklch(94.1% 0.03 12.58);
+  --color-rose-950: oklch(96.9% 0.015 12.422);
+  --color-sky-50: oklch(29.3% 0.066 243.157);
+  --color-sky-100: oklch(39.1% 0.09 240.876);
+  --color-sky-200: oklch(44.3% 0.11 240.79);
+  --color-sky-300: oklch(50% 0.134 242.749);
+  --color-sky-400: oklch(58.8% 0.158 241.966);
+  --color-sky-500: oklch(68.5% 0.169 237.323);
+  --color-sky-600: oklch(74.6% 0.16 232.661);
+  --color-sky-700: oklch(82.8% 0.111 230.318);
+  --color-sky-800: oklch(90.1% 0.058 230.902);
+  --color-sky-900: oklch(95.1% 0.026 236.824);
+  --color-sky-950: oklch(97.7% 0.013 236.62);
+  --color-stone-50: oklch(14.7% 0.004 49.25);
+  --color-stone-100: oklch(21.6% 0.006 56.043);
+  --color-stone-200: oklch(26.8% 0.007 34.298);
+  --color-stone-300: oklch(37.4% 0.01 67.558);
+  --color-stone-400: #7f8a9a;
+  --color-stone-500: #a9b3c1;
+  --color-stone-600: oklch(70.9% 0.01 56.259);
+  --color-stone-700: oklch(86.9% 0.005 56.366);
+  --color-stone-800: oklch(92.3% 0.003 48.717);
+  --color-stone-900: oklch(97% 0.001 106.424);
+  --color-stone-950: oklch(98.5% 0.001 106.423);
+  --h-1e6b43: color-mix(in oklab, #1e6b43 40%, #f1f4f8);
+  --h-1f4e79: color-mix(in oklab, #1f4e79 40%, #f1f4f8);
+  --h-2f9e62: #2f9e62;
+  --h-5b3a86: color-mix(in oklab, #5b3a86 40%, #f1f4f8);
+  --h-5b5040: color-mix(in oklab, #5b5040 40%, #f1f4f8);
+  --h-7c5bb0: #7c5bb0;
+  --h-8a4b07: color-mix(in oklab, #8a4b07 40%, #f1f4f8);
+  --h-a3291c: color-mix(in oklab, #a3291c 40%, #f1f4f8);
+  --h-b45309: #f3b26a;
+  --h-c2410c: #c2410c;
+  --h-cbbfae: color-mix(in oklab, #cbbfae 18%, #121c2c);
+  --h-d8efe0: color-mix(in oklab, #d8efe0 18%, #121c2c);
+  --h-dce6f3: color-mix(in oklab, #dce6f3 18%, #121c2c);
+  --h-dcebf7: color-mix(in oklab, #dcebf7 18%, #121c2c);
+  --h-e3f3e8: color-mix(in oklab, #e3f3e8 18%, #121c2c);
+  --h-ebe1f5: color-mix(in oklab, #ebe1f5 18%, #121c2c);
+  --h-ede3d3: color-mix(in oklab, #ede3d3 18%, #121c2c);
+  --h-f1ece4: color-mix(in oklab, #f1ece4 18%, #121c2c);
+  --h-fbe2df: color-mix(in oklab, #fbe2df 18%, #121c2c);
+  --h-fbe7c6: color-mix(in oklab, #fbe7c6 18%, #121c2c);
+  --h-fbebcd: color-mix(in oklab, #fbebcd 18%, #121c2c);
+}
 
 /* Focus da tastiera ben visibile su fondo chiaro e sulla barra blu. */
 :focus-visible {

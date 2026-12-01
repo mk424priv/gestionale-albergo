@@ -26,7 +26,7 @@ export default function LuogoPicker({ luoghi, value, label, placeholder, onChang
         className="input text-left flex items-center justify-between"
       >
         <span className="truncate">{label ?? value}</span>
-        <span className="text-xs text-notte-600 font-medium shrink-0 ml-2">Cambia</span>
+        <span className="text-xs text-marca font-medium shrink-0 ml-2">Cambia</span>
       </button>
     )
   }
@@ -45,7 +45,7 @@ export default function LuogoPicker({ luoghi, value, label, placeholder, onChang
         onBlur={() => setTimeout(() => setOpen(false), 150)}
       />
       {open && risultati.length > 0 && (
-        <ul className="absolute z-10 mt-1 w-full max-h-60 overflow-y-auto rounded-xl border border-stone-200 bg-white shadow-lg">
+        <ul className="absolute z-10 mt-1 w-full max-h-60 overflow-y-auto rounded-xl border border-stone-200 bg-superficie shadow-lg">
           {risultati.map((l) => (
             <li key={l.codice}>
               <button

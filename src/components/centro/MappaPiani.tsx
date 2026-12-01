@@ -27,13 +27,13 @@ export default function MappaPiani({ units, bookings, day, onSelect, onAggiungi 
   const colonne = telefono || tabletVerticale ? 4 : Math.min(larghezza, 8)
 
   return (
-    <div className="h-full min-h-0 flex flex-col gap-1.5 sm:gap-2.5 sm:rounded-[20px] sm:bg-white sm:border sm:border-sabbia sm:px-4 sm:py-3">
+    <div className="h-full min-h-0 flex flex-col gap-1.5 sm:gap-2.5 sm:rounded-[20px] sm:bg-superficie sm:border sm:border-sabbia sm:px-4 sm:py-3">
       {piani.map(({ piano, units: us }) => {
         const righe = Math.ceil((us.length + 1) / colonne)
         const occupate = us.filter((u) => OCCUPATE.includes(roomDay(bookings, u.id, day).status)).length
         return (
           <section key={piano} className="min-h-0 flex flex-col gap-1 sm:gap-1.5" style={{ flex: `${righe} 1 0` }}>
-            <h2 className="shrink-0 flex items-baseline gap-2.5 text-[12px] sm:text-base text-notte-700">
+            <h2 className="shrink-0 flex items-baseline gap-2.5 text-[12px] sm:text-base text-marca">
               <span className="font-sans sm:font-display font-bold sm:font-semibold">{nomePiano(piano)}</span>
               <span className="font-sans text-[11px] sm:text-xs font-medium text-stone-500">{occupate} occupate su {us.length}</span>
               <span className="hidden sm:block flex-1 h-px bg-sabbia self-center" />
@@ -43,7 +43,7 @@ export default function MappaPiani({ units, bookings, day, onSelect, onAggiungi 
                 <Camera key={u.id} u={u} bookings={bookings} day={day} compatta={telefono} onClick={() => onSelect(u)} />
               ))}
               <button onClick={() => onAggiungi(piano)} aria-label={`Aggiungi una camera: ${nomePiano(piano)}`}
-                className="min-h-0 rounded-xl sm:rounded-2xl border-2 border-dashed border-sabbia text-stone-500 hover:text-notte-700 hover:border-notte-300 flex flex-col items-center justify-center gap-0.5 text-[10px] sm:text-xs font-semibold">
+                className="min-h-0 rounded-xl sm:rounded-2xl border-2 border-dashed border-sabbia text-stone-500 hover:text-marca hover:border-notte-300 flex flex-col items-center justify-center gap-0.5 text-[10px] sm:text-xs font-semibold">
                 <Plus size={18} aria-hidden />
                 <span>Aggiungi</span>
               </button>
@@ -63,11 +63,11 @@ function numero(u: Unit): string {
 interface Etichetta { testo: string; breve: string; tono: 'giallo' | 'rosso' | 'verde' | 'neutro' | 'blu' }
 
 const TONI: Record<Etichetta['tono'], string> = {
-  giallo: 'bg-[#fbebcd] text-[#8a4b07]',
-  rosso: 'bg-[#fbe2df] text-[#a3291c]',
-  verde: 'bg-[#e3f3e8] text-[#1e6b43]',
-  neutro: 'bg-[#f1ece4] text-[#5b5040]',
-  blu: 'bg-[#dcebf7] text-[#1f4e79]',
+  giallo: 'bg-(--h-fbebcd) text-(--h-8a4b07)',
+  rosso: 'bg-(--h-fbe2df) text-(--h-a3291c)',
+  verde: 'bg-(--h-e3f3e8) text-(--h-1e6b43)',
+  neutro: 'bg-(--h-f1ece4) text-(--h-5b5040)',
+  blu: 'bg-(--h-dcebf7) text-(--h-1f4e79)',
 }
 
 const giorno = (iso: string) => fromISO(iso).toLocaleDateString('it-IT', { day: 'numeric', month: 'short' })
@@ -104,10 +104,10 @@ function Camera({ u, bookings, day, compatta, onClick }: { u: Unit; bookings: Bo
       <button onClick={onClick} aria-label={`${u.label}: ${meta.label}${b ? ', ' + b.guestName : ''}`}
         className={`min-h-0 min-w-0 overflow-hidden rounded-xl border px-1.5 py-1 text-left flex flex-col gap-px ${meta.cell}`}>
         <span className="shrink-0 flex items-baseline gap-1">
-          <span className="num text-[15px] text-notte-700 leading-tight">{numero(u)}</span>
+          <span className="num text-[15px] text-marca leading-tight">{numero(u)}</span>
           <span className={`ml-auto text-[9px] font-extrabold uppercase px-1 rounded ${meta.pill}`}>{meta.label}</span>
         </span>
-        <span className={`shrink-0 text-[11.5px] font-bold truncate ${b ? 'text-[#1c2433]' : 'text-stone-500'}`}>
+        <span className={`shrink-0 text-[11.5px] font-bold truncate ${b ? 'text-ink' : 'text-stone-500'}`}>
           {b ? cognome(b.guestName) : via ? cognome(via.guestName) : `${u.postiLetto} posti`}
         </span>
         <span className="shrink-0 text-[10px] text-stone-500 truncate">{b ? `fino al ${giorno(b.checkOut)}` : via ? 'parte oggi' : ''}</span>
@@ -121,11 +121,11 @@ function Camera({ u, bookings, day, compatta, onClick }: { u: Unit; bookings: Bo
     <button onClick={onClick} aria-label={`${u.label}: ${meta.label}${b ? ', ' + b.guestName : ''}`}
       className={`min-h-0 min-w-0 overflow-hidden rounded-2xl border px-3 py-2 text-left flex flex-col gap-0.5 hover:shadow-md hover:-translate-y-px transition ${meta.cell}`}>
       <span className="shrink-0 flex items-center gap-1.5">
-        <span className="num text-[19px] text-notte-700 leading-tight">{numero(u)}</span>
+        <span className="num text-[19px] text-marca leading-tight">{numero(u)}</span>
         <span className={`ml-auto text-[11px] font-bold px-2 py-0.5 rounded-full whitespace-nowrap ${meta.pill}`}>{meta.label}</span>
       </span>
       {via && b && <span className="shrink-0 text-xs text-stone-500 truncate" title={`Parte oggi: ${via.guestName}`}>Parte: {via.guestName}</span>}
-      <span className={`shrink-0 text-sm font-bold truncate ${b || via ? 'text-[#1c2433]' : 'text-stone-500'}`} title={b?.guestName ?? via?.guestName}>
+      <span className={`shrink-0 text-sm font-bold truncate ${b || via ? 'text-ink' : 'text-stone-500'}`} title={b?.guestName ?? via?.guestName}>
         {b ? b.guestName : via ? via.guestName : 'Nessun ospite'}
       </span>
       <span className="shrink-0 text-xs text-stone-500 truncate">{sotto}</span>

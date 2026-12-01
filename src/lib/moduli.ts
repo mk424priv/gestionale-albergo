@@ -4,6 +4,7 @@ import { addDays } from './dates'
 import { calcolaAvvisi, type Tono } from './avvisi'
 import { daComunicare } from './alloggiati/giornata'
 import { euro, intervallo, percento, statistiche } from './periodo'
+import { calcolaImposta } from './imposta'
 
 /**
  * Registro unico dei moduli del gestionale. Ogni modulo dichiara qui il suo
@@ -13,7 +14,7 @@ import { euro, intervallo, percento, statistiche } from './periodo'
 
 export type IdModulo =
   | 'camere' | 'prenotazioni' | 'ospiti' | 'questura' | 'adempimenti' | 'imposta' | 'istat'
-  | 'incassi' | 'pulizie' | 'ristorante' | 'magazzino' | 'andamento' | 'impostazioni'
+  | 'incassi' | 'pulizie' | 'ristorante' | 'magazzino' | 'andamento' | 'impostazioni' | 'agente'
 
 export type StatoModulo = 'attivo' | 'in_arrivo' | 'spento'
 
@@ -46,6 +47,8 @@ interface Ingressi {
   struttura: Struttura
   today: string
   tabellePronte: boolean
+  /** Data dell'ultima copia dei dati scaricata (ISO), se c'è. */
+  ultimaCopia?: string | null
 }
 
 // A quale modulo appartiene ogni avviso calcolato in avvisi.ts.
@@ -66,7 +69,7 @@ const PESO: Record<Tono, number> = { critico: 0, attenzione: 1, info: 2, ok: 3 }
 const plurale = (n: number, uno: string, molti: string) => `${n} ${n === 1 ? uno : molti}`
 const elenco = (bs: Booking[]) => bs.map((b) => b.guestName).join(', ')
 
-export function calcolaModuli({ bookings, struttura, today, tabellePronte }: Ingressi): Modulo[] {
+export function calcolaModuli({ bookings, struttura, today, tabellePronte, ultimaCopia }: Ingressi): Modulo[] {
   const units = struttura.units
   const notifiche: Notifica[] = calcolaAvvisi({ bookings, struttura, today, tabellePronte })
     .filter((a) => MODULO_DELL_AVVISO[a.id])
@@ -92,6 +95,24 @@ export function calcolaModuli({ bookings, struttura, today, tabellePronte }: Ing
   const schedine = daComunicare(bookings, today) + daComunicare(bookings, addDays(today, -1))
   const ospitiRegistrati = presenti.reduce((s, b) => s + (b.ospiti?.length ?? 0), 0)
   const prossimi7 = bookings.filter((b) => b.checkIn > today && b.checkIn <= addDays(today, 7)).length
+  // Imposta di soggiorno del mese
+  const cfg = struttura.imposta
+  const imposta = cfg?.attiva ? calcolaImposta(bookings, cfg, da, a) : null
+  if (!cfg?.attiva) {
+    notifiche.push({ id: 'imposta-config', modulo: 'imposta', tono: 'attenzione', titolo: 'Imposta di soggiorno da impostare', testo: 'Inserisci tariffa ed esenzioni del tuo Comune: poi il calcolo è automatico.', to: '/imposta', azione: 'Imposta' })
+  } else {
+    const stimate = imposta!.righe.filter((r) => r.stimata).length
+    if (stimate > 0) notifiche.push({ id: 'imposta-stimata', modulo: 'imposta', tono: 'info', titolo: `Imposta stimata per ${plurale(stimate, 'soggiorno', 'soggiorni')}`, testo: 'Mancano gli ospiti registrati: conto una persona finché non li inserisci.', to: '/imposta', azione: 'Vedi' })
+  }
+
+  // Copia dei dati: promemoria se manca o ha più di 7 giorni
+  const giorniCopia = ultimaCopia ? Math.floor((new Date(today + 'T12:00:00').getTime() - new Date(ultimaCopia).getTime()) / 86400000) : null
+  if (giorniCopia == null) {
+    notifiche.push({ id: 'copia-dati', modulo: 'impostazioni', tono: 'attenzione', titolo: 'Nessuna copia dei dati', testo: 'I dati sono solo in questo browser: scarica una copia e conservala al sicuro.', to: '/impostazioni#copia', azione: 'Scarica copia' })
+  } else if (giorniCopia > 7) {
+    notifiche.push({ id: 'copia-dati', modulo: 'impostazioni', tono: 'attenzione', titolo: `Ultima copia dei dati ${giorniCopia} giorni fa`, testo: 'Scarica una copia aggiornata e conservala al sicuro.', to: '/impostazioni#copia', azione: 'Scarica copia' })
+  }
+
   const albergo = struttura.moduli.albergo
   const ristorante = struttura.moduli.ristorante
 
@@ -101,14 +122,15 @@ export function calcolaModuli({ bookings, struttura, today, tabellePronte }: Ing
     { id: 'ospiti', nome: 'Ospiti', stato: 'in_arrivo', valore: String(ospitiRegistrati), sotto: 'registrati in casa' },
     { id: 'questura', nome: 'Questura', stato: albergo ? 'attivo' : 'spento', valore: String(schedine), sotto: schedine === 0 ? 'tutto comunicato' : 'schedine da inviare', to: '/adempimenti' },
     { id: 'adempimenti', nome: 'Adempimenti', stato: 'attivo', valore: '', sotto: 'P. IVA, CIN, scadenze', to: '/impostazioni' },
-    { id: 'imposta', nome: 'Imposta di soggiorno', stato: 'in_arrivo', valore: '', sotto: 'calcolo e versamenti' },
+    { id: 'imposta', nome: 'Imposta di soggiorno', stato: albergo ? 'attivo' : 'spento', valore: imposta ? euro(imposta.totale) : '', sotto: imposta ? `dovuta per ${nomeMese}` : 'da impostare', to: '/imposta' },
     { id: 'istat', nome: 'ISTAT', stato: 'in_arrivo', valore: '', sotto: 'movimento clienti' },
     { id: 'incassi', nome: 'Incassi', stato: albergo ? 'attivo' : 'spento', valore: euro(saldi), sotto: 'da incassare', to: '/albergo/incassi' },
     { id: 'pulizie', nome: 'Pulizie', stato: albergo ? 'attivo' : 'spento', valore: String(partenze.length), sotto: 'camere da preparare' },
     { id: 'ristorante', nome: 'Ristorante', stato: ristorante ? 'in_arrivo' : 'spento', valore: '', sotto: ristorante ? 'coperti, cassa, HACCP' : 'non attivo', to: '/ristorante' },
     { id: 'magazzino', nome: 'Magazzino', stato: 'in_arrivo', valore: '', sotto: 'scorte e acquisti', to: '/albergo/magazzino' },
     { id: 'andamento', nome: 'Andamento', stato: 'attivo', valore: euro(mese.fatturato), sotto: `fatturato di ${nomeMese} · ${percento(mese.occupazione)}`, to: '/andamento' },
-    { id: 'impostazioni', nome: 'Impostazioni', stato: 'attivo', valore: '', sotto: 'struttura e camere', to: '/impostazioni' },
+    { id: 'impostazioni', nome: 'Impostazioni', stato: 'attivo', valore: '', sotto: giorniCopia == null ? 'nessuna copia dei dati' : giorniCopia === 0 ? 'copia dei dati di oggi' : `copia dei dati di ${plurale(giorniCopia, 'giorno', 'giorni')} fa`, to: '/impostazioni' },
+    { id: 'agente', nome: 'Agente', stato: 'in_arrivo', valore: '', sotto: 'controlli, avvisi e telefonate' },
   ]
 
   return base.map((m) => ({

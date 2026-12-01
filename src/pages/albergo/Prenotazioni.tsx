@@ -35,7 +35,7 @@ export default function Prenotazioni() {
   return (
     <div className="pb-24">
       {/* Selettore data */}
-      <div className="bg-white border-b border-stone-100 px-4 py-3 sticky top-0 z-20">
+      <div className="bg-superficie border-b border-stone-100 px-4 py-3 sticky top-0 z-20">
         <div className="flex items-center justify-between gap-2">
           <button
             onClick={() => setDay(addDays(day, -1))}
@@ -52,7 +52,7 @@ export default function Prenotazioni() {
             {day !== todayISO() && (
               <button
                 onClick={() => setDay(todayISO())}
-                className="text-xs text-notte-600 font-medium"
+                className="text-xs text-marca font-medium"
               >
                 Torna a oggi
               </button>
@@ -73,7 +73,7 @@ export default function Prenotazioni() {
           <span className="flex-1 text-center rounded-lg bg-emerald-50 text-emerald-700 py-1.5 font-medium">
             {libere} libere
           </span>
-          <span className="flex-1 text-center rounded-lg bg-notte-50 text-notte-700 py-1.5 font-medium">
+          <span className="flex-1 text-center rounded-lg bg-notte-50 text-marca py-1.5 font-medium">
             {occupate} occupate
           </span>
         </div>
@@ -122,7 +122,7 @@ function Section({
   return (
     <section>
       <h2 className="flex items-center gap-2 text-sm font-bold text-stone-600 mb-2">
-        <Icon size={18} className="text-notte-700" aria-hidden />
+        <Icon size={18} className="text-marca" aria-hidden />
         {title}
         <span className="ml-auto text-xs font-semibold text-stone-500 bg-stone-100 rounded-full px-2 py-0.5">
           {count}
@@ -152,10 +152,10 @@ function BookingCard({
   const meta = STATUS_META[b.status]
 
   return (
-    <div className="rounded-2xl bg-white border border-stone-200 p-3.5 shadow-sm flex items-start gap-3">
+    <div className="rounded-2xl bg-superficie border border-stone-200 p-3.5 shadow-sm flex items-start gap-3">
       <div
         className={`shrink-0 w-11 h-11 rounded-xl flex items-center justify-center text-lg ${
-          isApt ? 'bg-amber-50 text-[#8a4b07]' : 'bg-notte-50 text-notte-700'
+          isApt ? 'bg-amber-50 text-(--h-8a4b07)' : 'bg-notte-50 text-marca'
         }`}
       >
         {isApt ? <House size={20} aria-hidden /> : <BedDouble size={20} aria-hidden />}
@@ -186,7 +186,7 @@ function BookingCard({
         {variant !== 'out' && (
           <Link
             to={`/albergo/checkin/${b.id}`}
-            className="mr-3 inline-flex items-center gap-1 min-h-7 text-xs text-notte-600 font-medium mt-1"
+            className="mr-3 inline-flex items-center gap-1 min-h-7 text-xs text-marca font-medium mt-1"
           >
             <IdCard size={14} aria-hidden /> Registra ospiti{b.ospiti?.length ? ` (${b.ospiti.length})` : ''}
             {b.alloggiati ? ' · inviata' : ''}
@@ -195,7 +195,7 @@ function BookingCard({
         {b.phone && (
           <a
             href={`tel:${b.phone}`}
-            className="inline-flex items-center gap-1 min-h-7 text-xs text-notte-600 font-medium mt-1"
+            className="inline-flex items-center gap-1 min-h-7 text-xs text-marca font-medium mt-1"
           >
             <Phone size={14} aria-hidden /> {b.phone}
           </a>

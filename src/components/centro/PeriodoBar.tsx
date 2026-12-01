@@ -19,13 +19,13 @@ export default function PeriodoBar({ periodo, onChange }: { periodo: Periodo; on
         {VISTE.map(({ v, label }) => (
           <button key={v} role="tab" aria-selected={periodo.vista === v}
             onClick={() => onChange({ vista: v, ref: periodo.ref })}
-            className={`px-3.5 py-1.5 rounded-lg text-sm font-semibold ${periodo.vista === v ? 'bg-white text-notte-700 shadow-sm' : 'text-stone-500 hover:text-stone-700'}`}>
+            className={`px-3.5 py-1.5 rounded-lg text-sm font-semibold ${periodo.vista === v ? 'bg-superficie text-marca shadow-sm' : 'text-stone-500 hover:text-stone-700'}`}>
             {label}
           </button>
         ))}
       </div>
 
-      <div className="inline-flex items-center gap-1 rounded-xl bg-white border border-stone-200 px-1 py-1">
+      <div className="inline-flex items-center gap-1 rounded-xl bg-superficie border border-stone-200 px-1 py-1">
         <button onClick={() => onChange(spostaPeriodo(periodo, -1))} aria-label="Periodo precedente" className="p-1.5 rounded-lg text-stone-500 hover:bg-stone-100">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round"><path d="m15 6-6 6 6 6" /></svg>
         </button>
@@ -47,7 +47,7 @@ export default function PeriodoBar({ periodo, onChange }: { periodo: Periodo; on
       )}
 
       {!eOggi && (
-        <button onClick={() => onChange(periodoOggi(periodo.vista))} className="px-3 py-1.5 rounded-xl text-sm font-semibold text-notte-700 hover:bg-notte-50">
+        <button onClick={() => onChange(periodoOggi(periodo.vista))} className="px-3 py-1.5 rounded-xl text-sm font-semibold text-marca hover:bg-notte-50">
           Oggi
         </button>
       )}

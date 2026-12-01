@@ -16,8 +16,8 @@ const run = (bookings: Booking[], s = struttura) =>
 describe('moduli', () => {
   it('elenca tutti i moduli, anche quelli in arrivo', () => {
     const m = run([])
-    expect(m).toHaveLength(13)
-    expect(m.find((x) => x.id === 'imposta')?.stato).toBe('in_arrivo')
+    expect(m).toHaveLength(14)
+    expect(m.find((x) => x.id === 'istat')?.stato).toBe('in_arrivo')
     expect(m.find((x) => x.id === 'ristorante')?.stato).toBe('spento')
   })
   it('assegna le notifiche al modulo giusto', () => {
@@ -32,6 +32,13 @@ describe('moduli', () => {
     const ns = tutteLeNotifiche(run([bk({ checkIn: '2026-11-30', checkOut: '2026-12-02' })]))
     expect(ns[0].tono).toBe('critico')
     expect(urgenti(ns)).toBeGreaterThan(0)
+  })
+  it('ricorda la copia dei dati e l\'imposta da impostare', () => {
+    const di = (m: ReturnType<typeof run>, id: string) => m.find((x) => x.id === id)!.notifiche.map((n) => n.id)
+    expect(di(run([]), 'impostazioni')).toEqual(['copia-dati'])
+    expect(di(run([]), 'imposta')).toEqual(['imposta-config'])
+    const recente = calcolaModuli({ bookings: [], struttura, today: '2026-12-01', tabellePronte: true, ultimaCopia: '2026-11-29T10:00:00Z' })
+    expect(di(recente, 'impostazioni')).toEqual([])
   })
   it('conta le camere occupate stanotte', () => {
     const m = run([bk({}), bk({ id: 'b2', unitId: 'cam-2' })])

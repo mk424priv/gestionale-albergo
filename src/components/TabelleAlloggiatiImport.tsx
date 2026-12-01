@@ -67,7 +67,7 @@ export default function TabelleAlloggiatiImport() {
 
 function Count({ n, label }: { n: number; label: string }) {
   return (
-    <div className={`rounded-xl border py-2 ${n ? 'border-stone-200 bg-white' : 'border-amber-200 bg-amber-50'}`}>
+    <div className={`rounded-xl border py-2 ${n ? 'border-stone-200 bg-superficie' : 'border-amber-200 bg-amber-50'}`}>
       <p className="font-bold text-stone-800">{n}</p>
       <p className="text-[11px] text-stone-500">{label}</p>
     </div>
@@ -76,7 +76,7 @@ function Count({ n, label }: { n: number; label: string }) {
 
 function FileButton({ label, multiple, onFiles }: { label: string; multiple?: boolean; onFiles: (f: FileList | null) => void }) {
   return (
-    <label className="block w-full text-center py-2.5 rounded-xl border border-stone-200 bg-white text-sm font-medium text-stone-600 active:bg-stone-100 cursor-pointer">
+    <label className="block w-full text-center py-2.5 rounded-xl border border-stone-200 bg-superficie text-sm font-medium text-stone-600 active:bg-stone-100 cursor-pointer">
       {label}
       <input
         type="file"

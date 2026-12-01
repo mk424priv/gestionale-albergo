@@ -77,9 +77,9 @@ export default function NuovaPrenotazione({ defaultDate, onClose, booking, unitI
 
       <form
         onSubmit={submit}
-        className="relative w-full sm:max-w-md max-h-[92vh] overflow-y-auto bg-white rounded-t-3xl sm:rounded-3xl shadow-2xl"
+        className="relative w-full sm:max-w-md max-h-[92vh] overflow-y-auto bg-superficie rounded-t-3xl sm:rounded-3xl shadow-2xl"
       >
-        <div className="sticky top-0 bg-white px-5 py-4 border-b border-stone-100 flex items-center justify-between">
+        <div className="sticky top-0 bg-superficie px-5 py-4 border-b border-stone-100 flex items-center justify-between">
           <h2 className="font-bold text-lg text-stone-800">{booking ? 'Modifica prenotazione' : 'Nuova prenotazione'}</h2>
           <button
             type="button"
@@ -208,7 +208,7 @@ export default function NuovaPrenotazione({ defaultDate, onClose, booking, unitI
                   className={`flex-1 py-2 rounded-xl border text-sm font-medium ${
                     status === s
                       ? STATUS_META[s].chip
-                      : 'bg-white text-stone-500 border-stone-200'
+                      : 'bg-superficie text-stone-500 border-stone-200'
                   }`}
                 >
                   {STATUS_META[s].label}
@@ -224,7 +224,7 @@ export default function NuovaPrenotazione({ defaultDate, onClose, booking, unitI
           )}
         </div>
 
-        <div className="sticky bottom-0 bg-white px-5 py-4 border-t border-stone-100 flex gap-3">
+        <div className="sticky bottom-0 bg-superficie px-5 py-4 border-t border-stone-100 flex gap-3">
           <button
             type="button"
             onClick={onClose}

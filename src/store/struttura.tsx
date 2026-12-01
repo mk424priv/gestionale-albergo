@@ -31,7 +31,11 @@ export interface Struttura {
   cin?: string
   moduli: Moduli
   units: Unit[]
+  /** Regole dell'imposta di soggiorno del Comune. */
+  imposta?: ConfigImposta
 }
+
+import type { ConfigImposta } from '../lib/imposta'
 
 const STORAGE_KEY = 'gestionale.struttura.v1'
 

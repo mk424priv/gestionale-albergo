@@ -94,7 +94,7 @@ export default function Cruscotto({ units, bookings, day, today, avvisi, ristora
               return (
                 <Riga key={b.id} onClick={() => apri(b.unitId, day)} titolo={b.guestName}
                   sotto={`${nome(b.unitId)} · ${nights(b.checkIn, b.checkOut)} notti · ${STATO_SCHEDINE_LABEL[s.stato]}`}
-                  destra={<Link to={`/albergo/checkin/${b.id}`} onClick={(e) => e.stopPropagation()} className="text-xs font-semibold text-notte-700">Registra ospiti</Link>} />
+                  destra={<Link to={`/albergo/checkin/${b.id}`} onClick={(e) => e.stopPropagation()} className="text-xs font-semibold text-marca">Registra ospiti</Link>} />
               )
             })}
           </Lista>
@@ -126,7 +126,7 @@ export default function Cruscotto({ units, bookings, day, today, avvisi, ristora
             {questura.map((q) => (
               <Riga key={q.booking.id} onClick={() => apri(q.booking.unitId, q.booking.checkIn)} titolo={q.booking.guestName}
                 sotto={`${nome(q.booking.unitId)} · arrivo ${formatShort(q.booking.checkIn)}`}
-                destra={<span className={`text-xs font-semibold ${q.stato === 'inviata' ? 'text-emerald-700' : q.stato === 'pronta' ? 'text-notte-700' : 'text-rose-700'}`}>{STATO_SCHEDINE_LABEL[q.stato]}</span>} />
+                destra={<span className={`text-xs font-semibold ${q.stato === 'inviata' ? 'text-emerald-700' : q.stato === 'pronta' ? 'text-marca' : 'text-rose-700'}`}>{STATO_SCHEDINE_LABEL[q.stato]}</span>} />
             ))}
           </Lista>
           <Link to="/adempimenti" className="block text-center py-3 rounded-xl font-semibold text-white bg-notte-600 hover:bg-notte-700">Apri gli adempimenti</Link>
@@ -139,7 +139,7 @@ export default function Cruscotto({ units, bookings, day, today, avvisi, ristora
             {partenze.map((b) => {
               const riarrivo = bookings.some((x) => x.unitId === b.unitId && x.checkIn === day)
               return <Riga key={b.id} onClick={() => apri(b.unitId, day)} titolo={nome(b.unitId)} sotto={`Parte ${b.guestName}`}
-                destra={riarrivo ? <span className="text-xs font-bold text-[#8a4b07]">Arriva un ospite oggi</span> : <span className="text-xs text-stone-500">Nessun arrivo</span>} />
+                destra={riarrivo ? <span className="text-xs font-bold text-(--h-8a4b07)">Arriva un ospite oggi</span> : <span className="text-xs text-stone-500">Nessun arrivo</span>} />
             })}
           </Lista>
           <p className="text-xs text-stone-500">Per ora una camera è da pulire nel giorno della partenza. La spunta "pulita" arriverà con il modulo pulizie.</p>
@@ -151,7 +151,7 @@ export default function Cruscotto({ units, bookings, day, today, avvisi, ristora
           <p className="text-sm text-stone-600">
             Coperti, cassa, allergeni e controlli HACCP del giorno compariranno qui quando costruiremo il modulo ristorante.
           </p>
-          <Link to="/ristorante" className="block text-center py-3 rounded-xl font-semibold text-notte-700 bg-notte-50 border border-notte-200">Vai al ristorante</Link>
+          <Link to="/ristorante" className="block text-center py-3 rounded-xl font-semibold text-marca bg-notte-50 border border-notte-200">Vai al ristorante</Link>
         </Pannello>
       )}
 
@@ -159,10 +159,10 @@ export default function Cruscotto({ units, bookings, day, today, avvisi, ristora
         <Pannello icona={Bell} titolo="Avvisi" sotto={urgenti > 0 ? `${urgenti} urgenti` : 'Nessuna urgenza'} onClose={() => setAperto(null)}>
           <ul className="space-y-2">
             {avvisi.map((x) => (
-              <li key={x.id} className={`rounded-2xl border p-3 bg-white ${x.tono === 'critico' ? 'border-rose-300' : x.tono === 'attenzione' ? 'border-amber-300' : 'border-stone-200'}`}>
-                <p className="font-semibold text-stone-900 flex items-center gap-2">{(() => { const I = ICONE_AVVISO[x.icona]; return <I size={18} className="shrink-0 text-notte-700" aria-hidden /> })()}{x.titolo}</p>
+              <li key={x.id} className={`rounded-2xl border p-3 bg-superficie ${x.tono === 'critico' ? 'border-rose-300' : x.tono === 'attenzione' ? 'border-amber-300' : 'border-stone-200'}`}>
+                <p className="font-semibold text-stone-900 flex items-center gap-2">{(() => { const I = ICONE_AVVISO[x.icona]; return <I size={18} className="shrink-0 text-marca" aria-hidden /> })()}{x.titolo}</p>
                 <p className="text-sm text-stone-500 mt-0.5">{x.testo}</p>
-                {x.to && <Link to={x.to} className="inline-block mt-1.5 text-sm font-semibold text-notte-700">{x.azione ?? 'Apri'}</Link>}
+                {x.to && <Link to={x.to} className="inline-block mt-1.5 text-sm font-semibold text-marca">{x.azione ?? 'Apri'}</Link>}
               </li>
             ))}
           </ul>
@@ -179,12 +179,12 @@ function euroK(n: number): string {
 }
 
 const COLORI = {
-  notte: { icona: 'bg-[#dce6f3] text-notte-700', barra: 'bg-notte-700', valore: 'text-[#1c2433]' },
-  verde: { icona: 'bg-[#d8efe0] text-[#1e6b43]', barra: 'bg-[#2f9e62]', valore: 'text-[#1c2433]' },
-  ambra: { icona: 'bg-[#fbe7c6] text-[#8a4b07]', barra: 'bg-ambra', valore: 'text-[#8a4b07]' },
-  rosso: { icona: 'bg-[#fbe2df] text-[#a3291c]', barra: 'bg-[#c2410c]', valore: 'text-[#a3291c]' },
-  neutro: { icona: 'bg-[#f1ece4] text-[#5b5040]', barra: 'bg-[#cbbfae]', valore: 'text-[#1c2433]' },
-  viola: { icona: 'bg-[#ebe1f5] text-[#5b3a86]', barra: 'bg-[#7c5bb0]', valore: 'text-[#1c2433]' },
+  notte: { icona: 'bg-(--h-dce6f3) text-marca', barra: 'bg-notte-700', valore: 'text-ink' },
+  verde: { icona: 'bg-(--h-d8efe0) text-(--h-1e6b43)', barra: 'bg-(--h-2f9e62)', valore: 'text-ink' },
+  ambra: { icona: 'bg-(--h-fbe7c6) text-(--h-8a4b07)', barra: 'bg-ambra', valore: 'text-(--h-8a4b07)' },
+  rosso: { icona: 'bg-(--h-fbe2df) text-(--h-a3291c)', barra: 'bg-(--h-c2410c)', valore: 'text-(--h-a3291c)' },
+  neutro: { icona: 'bg-(--h-f1ece4) text-(--h-5b5040)', barra: 'bg-(--h-cbbfae)', valore: 'text-ink' },
+  viola: { icona: 'bg-(--h-ebe1f5) text-(--h-5b3a86)', barra: 'bg-(--h-7c5bb0)', valore: 'text-ink' },
 }
 
 function Widget({ icona: Icona, etichetta, breve, valore, sotto, colore, acceso = true, onClick }: {
@@ -194,7 +194,7 @@ function Widget({ icona: Icona, etichetta, breve, valore, sotto, colore, acceso 
   const c = acceso ? COLORI[colore] : COLORI.neutro
   return (
     <button onClick={onClick}
-      className="relative min-w-0 overflow-hidden text-left rounded-xl xl:rounded-2xl bg-white border border-[#ede3d3] shadow-[0_1px_2px_rgba(60,40,10,0.05)] px-2 pt-1.5 pb-2 xl:px-3 xl:py-3 flex items-center gap-2.5 hover:shadow-md hover:-translate-y-px transition">
+      className="relative min-w-0 overflow-hidden text-left rounded-xl xl:rounded-2xl bg-superficie border border-(--h-ede3d3) shadow-[0_1px_2px_rgba(60,40,10,0.05)] px-2 pt-1.5 pb-2 xl:px-3 xl:py-3 flex items-center gap-2.5 hover:shadow-md hover:-translate-y-px transition">
       <span className={`hidden xl:flex w-9 h-9 shrink-0 rounded-xl items-center justify-center ${c.icona}`}>
         <Icona size={20} strokeWidth={2} aria-hidden />
       </span>
@@ -203,7 +203,7 @@ function Widget({ icona: Icona, etichetta, breve, valore, sotto, colore, acceso 
           <span className="xl:hidden">{breve ?? etichetta}</span>
           <span className="hidden xl:inline">{etichetta}</span>
         </span>
-        <span className={`num text-[17px] xl:text-[21px] leading-tight whitespace-nowrap ${acceso ? c.valore : 'text-[#1c2433]'}`}>{valore}</span>
+        <span className={`num text-[17px] xl:text-[21px] leading-tight whitespace-nowrap ${acceso ? c.valore : 'text-ink'}`}>{valore}</span>
         <span className="hidden xl:block text-[11.5px] text-stone-500 truncate">{sotto}</span>
       </span>
       <span className={`xl:hidden absolute left-0 right-0 top-0 h-[3px] ${c.barra}`} />
@@ -223,7 +223,7 @@ function Lista({ titolo, vuoto, children }: { titolo: string; vuoto: string; chi
 
 function Riga({ titolo, sotto, destra, onClick }: { titolo: string; sotto: string; destra?: ReactNode; onClick: () => void }) {
   return (
-    <li onClick={onClick} className="rounded-2xl bg-white border border-stone-200 p-3 flex items-center gap-3 cursor-pointer hover:border-notte-300">
+    <li onClick={onClick} className="rounded-2xl bg-superficie border border-stone-200 p-3 flex items-center gap-3 cursor-pointer hover:border-notte-300">
       <span className="min-w-0 flex-1">
         <span className="block font-semibold text-stone-900 truncate">{titolo}</span>
         <span className="block text-xs text-stone-500 truncate">{sotto}</span>
@@ -259,7 +259,7 @@ function Andamento({ units, bookings, day, onClose, onSelect }: {
 
 function Numero({ e, v }: { e: string; v: ReactNode }) {
   return (
-    <div className="rounded-2xl bg-white border border-stone-200 p-3">
+    <div className="rounded-2xl bg-superficie border border-stone-200 p-3">
       <p className="text-[11px] font-bold uppercase tracking-wider text-stone-500">{e}</p>
       <p className="num text-xl text-stone-900">{v}</p>
     </div>

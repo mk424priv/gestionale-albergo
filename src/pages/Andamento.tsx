@@ -51,8 +51,8 @@ export default function Andamento() {
       </div>
       {s.senzaPrezzo > 0 && <p className="text-xs text-stone-500">{s.senzaPrezzo} prenotazioni senza prezzo: i totali sono parziali.</p>}
 
-      <section className="rounded-3xl bg-white border border-sabbia p-4 sm:p-5">
-        <h2 className="text-lg text-notte-700">Occupazione {periodo.vista === 'anno' ? 'mese per mese' : 'giorno per giorno'}</h2>
+      <section className="rounded-3xl bg-superficie border border-sabbia p-4 sm:p-5">
+        <h2 className="text-lg text-marca">Occupazione {periodo.vista === 'anno' ? 'mese per mese' : 'giorno per giorno'}</h2>
         <p className="text-xs text-stone-500 mb-3">Percentuale di camere occupate. Passa sul grafico per leggere il valore.</p>
         <GraficoOccupazione serie={serie} />
       </section>
@@ -67,9 +67,9 @@ export default function Andamento() {
 
 function Numero({ e, v }: { e: string; v: string }) {
   return (
-    <div className="rounded-2xl bg-white border border-sabbia p-3">
+    <div className="rounded-2xl bg-superficie border border-sabbia p-3">
       <p className="text-[11px] font-bold uppercase tracking-wider text-stone-500">{e}</p>
-      <p className="num text-xl text-[#1c2433]">{v}</p>
+      <p className="num text-xl text-ink">{v}</p>
     </div>
   )
 }

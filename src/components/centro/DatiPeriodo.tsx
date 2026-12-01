@@ -21,7 +21,7 @@ export default function DatiPeriodo({ periodo, stat, units, bookings, onSelect, 
   onPeriodo: (p: Periodo) => void
 }) {
   return (
-    <section className="rounded-3xl bg-white border border-stone-200 shadow-sm p-4 sm:p-5">
+    <section className="rounded-3xl bg-superficie border border-stone-200 shadow-sm p-4 sm:p-5">
       <h2 className="text-lg font-extrabold text-stone-900">
         {periodo.vista === 'giorno' ? 'Camere nel giorno' : periodo.vista === 'mese' ? 'Calendario del mese' : 'Andamento dell’anno'}
       </h2>
@@ -116,7 +116,7 @@ function Timeline({ periodo, units, bookings, onSelect }: {
 function Fragment({ u, giorni, bookings, onSelect }: { u: Unit; giorni: string[]; bookings: Booking[]; onSelect: (u: Unit, g?: string) => void }) {
   return (
     <>
-      <button onClick={() => onSelect(u)} className="text-left text-xs font-semibold text-stone-700 truncate pr-1 hover:text-notte-700">{u.label}</button>
+      <button onClick={() => onSelect(u)} className="text-left text-xs font-semibold text-stone-700 truncate pr-1 hover:text-marca">{u.label}</button>
       {giorni.map((g) => {
         const b = bookings.find((x) => x.checkIn <= g && g < x.checkOut)
         return (

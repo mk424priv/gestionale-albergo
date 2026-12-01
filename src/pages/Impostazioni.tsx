@@ -3,6 +3,7 @@ import { useStruttura, type Struttura } from '../store/struttura'
 import { useBookings } from '../store/bookings'
 import type { Unit, UnitType } from '../data/units'
 import { Trash2 } from 'lucide-react'
+import CopiaDati, { SceltaTemaSezione } from '../components/CopiaDati'
 import TabelleAlloggiatiImport from '../components/TabelleAlloggiatiImport'
 
 // Regioni e province autonome: decidono il portale ISTAT da usare.
@@ -139,11 +140,14 @@ export default function Impostazioni() {
 
       {draft.moduli.albergo && <TabelleAlloggiatiImport />}
 
+      <SceltaTemaSezione />
+      <CopiaDati />
+
       {error && (
         <p className="text-sm text-red-600 bg-red-50 border border-red-200 rounded-xl px-3 py-2">{error}</p>
       )}
 
-      <div className="sticky bottom-0 z-10 bg-white border-t border-stone-100 px-5 py-4">
+      <div className="sticky bottom-0 z-10 bg-superficie border-t border-stone-100 px-5 py-4">
         <div className="max-w-md mx-auto flex items-center gap-3">
           {saved && <span className="text-sm text-emerald-600">Salvato</span>}
           <button type="submit" className="ml-auto px-8 py-3 rounded-xl font-semibold text-white bg-notte-600 active:bg-notte-700">
@@ -175,7 +179,7 @@ function Field({ label, children }: { label: string; children: ReactNode }) {
 
 function Toggle({ label, checked, onChange }: { label: string; checked: boolean; onChange: (v: boolean) => void }) {
   return (
-    <label className="flex items-center justify-between rounded-xl border border-stone-200 bg-white px-4 py-3">
+    <label className="flex items-center justify-between rounded-xl border border-stone-200 bg-superficie px-4 py-3">
       <span className="text-stone-700">{label}</span>
       <input type="checkbox" className="w-6 h-6 accent-notte-600" checked={checked} onChange={(e) => onChange(e.target.checked)} />
     </label>

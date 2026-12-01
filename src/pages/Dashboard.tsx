@@ -37,7 +37,7 @@ export default function Camere() {
     setAperta({ unitId: id, giorno: day })
   }
 
-  const freccia = 'w-11 h-11 sm:w-10 sm:h-10 shrink-0 rounded-full border border-sabbia bg-white text-notte-700 flex items-center justify-center hover:bg-notte-50'
+  const freccia = 'w-11 h-11 sm:w-10 sm:h-10 shrink-0 rounded-full border border-sabbia bg-superficie text-marca flex items-center justify-center hover:bg-notte-50'
 
   return (
     <div className="h-full mx-auto w-full max-w-[1800px] px-2.5 sm:px-6 py-2 sm:py-4 flex flex-col gap-2 sm:gap-3.5 overflow-hidden">
@@ -45,10 +45,10 @@ export default function Camere() {
         <button onClick={() => setDay(addDays(day, -1))} aria-label="Giorno precedente" className={freccia}>
           <ChevronLeft size={20} aria-hidden />
         </button>
-        <label className="relative flex-1 sm:flex-none min-w-0 h-11 sm:h-10 px-4 rounded-full bg-white border border-sabbia flex items-center justify-center gap-2 text-notte-700 cursor-pointer hover:bg-notte-50">
+        <label className="relative flex-1 sm:flex-none min-w-0 h-11 sm:h-10 px-4 rounded-full bg-superficie border border-sabbia flex items-center justify-center gap-2 text-marca cursor-pointer hover:bg-notte-50">
           <CalendarDays size={17} className="shrink-0 hidden sm:block" aria-hidden />
           <span className="truncate text-sm font-bold">
-            {quando && <span className="text-[#b45309]">{quando}, </span>}
+            {quando && <span className="text-(--h-b45309)">{quando}, </span>}
             <span className="sm:hidden">{breve}</span>
             <span className="hidden sm:inline">{esteso}</span>
           </span>
@@ -58,7 +58,7 @@ export default function Camere() {
           <ChevronRight size={20} aria-hidden />
         </button>
         {scarto !== 0 && (
-          <button onClick={() => setDay(today)} className="h-10 px-3 shrink-0 rounded-full text-sm font-bold text-notte-700 bg-notte-50 hover:bg-notte-100">Oggi</button>
+          <button onClick={() => setDay(today)} className="h-10 px-3 shrink-0 rounded-full text-sm font-bold text-marca bg-notte-50 hover:bg-notte-100">Oggi</button>
         )}
       </div>
 

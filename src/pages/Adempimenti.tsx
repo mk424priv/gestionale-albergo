@@ -75,7 +75,7 @@ export default function Adempimenti() {
           { d: today, l: 'Oggi' },
           { d: ieri, l: 'Ieri' },
         ].map(({ d, l }) => (
-          <button key={d} onClick={() => setDay(d)} className={`flex-1 py-2 rounded-xl border text-sm font-medium ${day === d ? 'bg-notte-50 text-notte-700 border-notte-300' : 'bg-white text-stone-500 border-stone-200'}`}>
+          <button key={d} onClick={() => setDay(d)} className={`flex-1 py-2 rounded-xl border text-sm font-medium ${day === d ? 'bg-notte-50 text-marca border-notte-300' : 'bg-superficie text-stone-500 border-stone-200'}`}>
             {l}
           </button>
         ))}
@@ -94,7 +94,7 @@ export default function Adempimenti() {
       ) : (
         <div className="space-y-2">
           {arrivi.map(({ booking: b, stato, problemi }) => (
-            <div key={b.id} className="rounded-2xl bg-white border border-stone-200 p-3">
+            <div key={b.id} className="rounded-2xl bg-superficie border border-stone-200 p-3">
               <div className="flex items-center gap-2">
                 <p className="font-semibold text-stone-800 truncate">{b.guestName}</p>
                 <span className={`ml-auto shrink-0 text-[11px] font-medium px-2 py-0.5 rounded-full border ${CHIP[stato]}`}>
@@ -113,7 +113,7 @@ export default function Adempimenti() {
               )}
               <div className="mt-2 flex gap-3 text-sm">
                 {stato !== 'inviata' && (
-                  <Link to={`/albergo/checkin/${b.id}`} className="inline-flex items-center min-h-7 text-notte-600 font-medium">
+                  <Link to={`/albergo/checkin/${b.id}`} className="inline-flex items-center min-h-7 text-marca font-medium">
                     {stato === 'senza_ospiti' ? 'Registra ospiti' : 'Apri check-in'}
                   </Link>
                 )}
@@ -141,7 +141,7 @@ export default function Adempimenti() {
             <input className="input" value={protocollo} onChange={(e) => setProtocollo(e.target.value)} />
           </label>
           <div className="flex gap-2">
-            <button onClick={() => setScaricato(null)} className="flex-1 py-2.5 rounded-xl font-semibold text-stone-600 bg-white border border-stone-200">
+            <button onClick={() => setScaricato(null)} className="flex-1 py-2.5 rounded-xl font-semibold text-stone-600 bg-superficie border border-stone-200">
               Non ancora
             </button>
             <button onClick={segnaInviate} className="flex-1 py-2.5 rounded-xl font-semibold text-white bg-notte-600 active:bg-notte-700">
