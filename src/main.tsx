@@ -2,7 +2,6 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
 import './index.css'
-import { AuthProvider } from './store/auth'
 import { StrutturaProvider } from './store/struttura'
 import { BookingsProvider } from './store/bookings'
 import { TabelleProvider } from './store/tabelle'
@@ -19,7 +18,6 @@ import Adempimenti from './pages/Adempimenti'
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <BrowserRouter>
-      <AuthProvider>
       <StrutturaProvider>
         <BookingsProvider>
           <TabelleProvider>
@@ -42,7 +40,6 @@ createRoot(document.getElementById('root')!).render(
           </TabelleProvider>
         </BookingsProvider>
       </StrutturaProvider>
-      </AuthProvider>
     </BrowserRouter>
   </StrictMode>,
 )

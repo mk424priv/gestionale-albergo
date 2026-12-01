@@ -7,14 +7,6 @@ import {
 } from 'react'
 import type { Booking } from '../types'
 import { addDays, todayISO } from '../lib/dates'
-import { supabase } from '../lib/supabase'
-import {
-  aggiornaPrenotazione,
-  caricaPrenotazioni,
-  eliminaPrenotazione,
-  inserisciPrenotazione,
-} from '../lib/remote'
-import { useAuth } from './auth'
 
 const STORAGE_KEY = 'gestionale.bookings.v1'
 
@@ -105,57 +97,26 @@ interface BookingsContextValue {
 const BookingsContext = createContext<BookingsContextValue | null>(null)
 
 export function BookingsProvider({ children }: { children: ReactNode }) {
-  const { modo, strutturaId } = useAuth()
-  const remoto = modo === 'server'
-  const [bookings, setBookings] = useState<Booking[]>(() => (remoto ? [] : load()))
-  const [errore, setErrore] = useState<string>()
+  const [bookings, setBookings] = useState<Booking[]>(load)
 
   useEffect(() => {
-    if (!remoto || !supabase || !strutturaId) return
-    caricaPrenotazioni(supabase, strutturaId)
-      .then(setBookings)
-      .catch((e) => setErrore(e instanceof Error ? e.message : String(e)))
-  }, [remoto, strutturaId])
-
-  useEffect(() => {
-    if (!remoto) localStorage.setItem(STORAGE_KEY, JSON.stringify(bookings))
-  }, [remoto, bookings])
-
-  // Aggiorna subito la schermata; se il server rifiuta, ricarica lo stato vero.
-  function ricarica(e: unknown) {
-    setErrore(e instanceof Error ? e.message : String(e))
-    if (supabase && strutturaId) caricaPrenotazioni(supabase, strutturaId).then(setBookings).catch(() => {})
-  }
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(bookings))
+  }, [bookings])
 
   function addBooking(b: Omit<Booking, 'id'>) {
-    const nuova: Booking = { ...b, id: remoto ? crypto.randomUUID() : newId() }
-    setBookings((prev) => [...prev, nuova])
-    if (remoto && supabase && strutturaId) {
-      inserisciPrenotazione(supabase, strutturaId, nuova).catch(ricarica)
-    }
+    setBookings((prev) => [...prev, { ...b, id: newId() }])
   }
 
   function removeBooking(id: string) {
     setBookings((prev) => prev.filter((b) => b.id !== id))
-    if (remoto && supabase) eliminaPrenotazione(supabase, id).catch(ricarica)
   }
 
   function updateBooking(id: string, patch: Partial<Omit<Booking, 'id'>>) {
-    const attuale = bookings.find((b) => b.id === id)
     setBookings((prev) => prev.map((b) => (b.id === id ? { ...b, ...patch } : b)))
-    if (remoto && supabase && strutturaId && attuale) {
-      aggiornaPrenotazione(supabase, strutturaId, attuale, patch).catch(ricarica)
-    }
   }
 
   return (
     <BookingsContext.Provider value={{ bookings, addBooking, removeBooking, updateBooking }}>
-      {errore && (
-        <p className="bg-red-50 text-red-700 text-sm text-center px-3 py-2">
-          Errore del server: {errore}{' '}
-          <button className="underline" onClick={() => setErrore(undefined)}>chiudi</button>
-        </p>
-      )}
       {children}
     </BookingsContext.Provider>
   )
