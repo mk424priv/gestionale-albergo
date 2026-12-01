@@ -11,7 +11,7 @@ Copiate dai repository originali il 1° dicembre 2026 (le ultime quattro la sera
 | react-best-practices | https://github.com/vercel-labs/agent-skills (`skills/react-best-practices`) | commit 5a37a63 | MIT |
 | web-design-guidelines | https://github.com/vercel-labs/agent-skills (`skills/web-design-guidelines`) | commit 5a37a63 | MIT |
 | supabase | https://github.com/supabase/agent-skills (`skills/supabase`) | commit c9be0e9 | MIT |
-, ricopiare la cartella dal repository originale.
+
 Gli script inclusi (per esempio `impeccable/scripts`) non vengono eseguiti da soli: partono solo se una sessione di Claude Code li lancia usando la skill.
 
 Per aggiornarle, ricopiare la cartella dal repository originale.

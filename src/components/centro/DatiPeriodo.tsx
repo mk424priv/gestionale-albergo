@@ -30,7 +30,7 @@ export default function DatiPeriodo({ periodo, stat, units, bookings, onSelect, 
       {periodo.vista === 'anno' && <Mesi periodo={periodo} units={units} bookings={bookings} onPeriodo={onPeriodo} />}
 
       <h3 className="mt-5 mb-2 text-xs font-bold uppercase tracking-wider text-stone-500">Dettaglio per camera</h3>
-      <div className="overflow-x-auto -mx-1">
+      <div className="overflow-x-auto -mx-1" tabIndex={0} aria-label="Dettaglio per camera, scorre in orizzontale">
         <table className="w-full text-sm min-w-[34rem]">
           <thead>
             <tr className="text-left text-xs text-stone-500">
@@ -87,17 +87,17 @@ function Timeline({ periodo, units, bookings, onSelect }: {
     for (const b of bookings) m.set(b.unitId, [...(m.get(b.unitId) ?? []), b])
     return m
   }, [bookings])
-  const colonne = { gridTemplateColumns: `6.5rem repeat(${giorni.length}, minmax(1.3rem, 1fr))` }
+  const colonne = { gridTemplateColumns: `6.5rem repeat(${giorni.length}, minmax(1.5rem, 1fr))` }
 
   return (
-    <div className="mt-3 overflow-x-auto">
+    <div className="mt-3 overflow-x-auto" tabIndex={0} aria-label="Calendario del mese, scorre in orizzontale">
       <div className="grid gap-px min-w-[44rem] text-[10px]" style={colonne}>
         <div />
         {giorni.map((g) => {
           const d = fromISO(g)
           const fest = d.getDay() === 0 || d.getDay() === 6
           return (
-            <div key={g} className={`text-center py-0.5 num ${fest ? 'text-rose-500' : 'text-stone-500'}`}>
+            <div key={g} className={`text-center py-0.5 num ${fest ? 'text-rose-700' : 'text-stone-500'}`}>
               {d.getDate()}
             </div>
           )

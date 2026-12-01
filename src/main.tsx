@@ -6,7 +6,9 @@ import { StrutturaProvider } from './store/struttura'
 import { BookingsProvider } from './store/bookings'
 import { TabelleProvider } from './store/tabelle'
 import AppLayout from './layouts/AppLayout'
-import Dashboard from './pages/Dashboard'
+import CentroControllo from './pages/CentroControllo'
+import Camere from './pages/Dashboard'
+import Andamento from './pages/Andamento'
 import Impostazioni from './pages/Impostazioni'
 import Ristorante from './pages/Ristorante'
 import Prenotazioni from './pages/albergo/Prenotazioni'
@@ -23,7 +25,9 @@ createRoot(document.getElementById('root')!).render(
           <TabelleProvider>
           <Routes>
             <Route element={<AppLayout />}>
-              <Route index element={<Dashboard />} />
+              <Route index element={<CentroControllo />} />
+              <Route path="camere" element={<Camere />} />
+              <Route path="andamento" element={<Andamento />} />
               <Route path="albergo">
                 <Route index element={<Navigate to="prenotazioni" replace />} />
                 <Route path="prenotazioni" element={<Prenotazioni />} />

@@ -15,7 +15,7 @@ import Pannello from './Pannello'
 import PeriodoBar from './PeriodoBar'
 import DatiPeriodo from './DatiPeriodo'
 
-type Quale = 'andamento' | 'movimenti' | 'saldi' | 'questura' | 'pulizie' | 'ristorante' | 'avvisi'
+export type Quale = 'andamento' | 'movimenti' | 'saldi' | 'questura' | 'pulizie' | 'ristorante' | 'avvisi'
 
 export const ICONE_AVVISO: Record<IconaAvviso, LucideIcon> = {
   questura: FileText, documento: IdCard, soldi: Wallet, attesa: Hourglass, prezzo: Tag,
@@ -26,7 +26,7 @@ export const ICONE_AVVISO: Record<IconaAvviso, LucideIcon> = {
  * Icone-widget del centro di controllo: ognuna mostra un numero vivo e al clic
  * apre il suo dettaglio. Sul telefono restano su una riga sola.
  */
-export default function Cruscotto({ units, bookings, day, today, avvisi, ristorante, onSelect }: {
+export default function Cruscotto({ units, bookings, day, today, avvisi, ristorante, onSelect, aperto: apertoEsterno, onAperto, soloPannelli }: {
   units: Unit[]
   bookings: Booking[]
   day: string
@@ -34,8 +34,15 @@ export default function Cruscotto({ units, bookings, day, today, avvisi, ristora
   avvisi: Avviso[]
   ristorante: boolean
   onSelect: (u: Unit, giorno?: string) => void
+  /** Pannello aperto, quando lo decide il genitore (centro di controllo). */
+  aperto?: Quale | null
+  onAperto?: (q: Quale | null) => void
+  /** Solo i pannelli di dettaglio, senza la fila di indicatori. */
+  soloPannelli?: boolean
 }) {
-  const [aperto, setAperto] = useState<Quale | null>(null)
+  const [apertoInterno, setApertoInterno] = useState<Quale | null>(null)
+  const aperto = apertoEsterno !== undefined ? apertoEsterno : apertoInterno
+  const setAperto = (q: Quale | null) => (onAperto ? onAperto(q) : setApertoInterno(q))
 
   const giorno = statistiche(bookings, units, day, addDays(day, 1))
   const meseP: Periodo = { vista: 'mese', ref: day }
@@ -64,7 +71,7 @@ export default function Cruscotto({ units, bookings, day, today, avvisi, ristora
 
   return (
     <>
-      <div className="shrink-0 grid grid-cols-4 sm:grid-cols-8 gap-1.5 sm:gap-2.5">
+      {!soloPannelli && <div className="shrink-0 grid grid-cols-4 sm:grid-cols-8 gap-1.5 sm:gap-2.5">
         <Widget icona={BedDouble} etichetta="Occupazione" valore={percento(giorno.occupazione)} sotto={`${occupateOggi} su ${units.length} stanotte`} colore="notte" onClick={() => setAperto('andamento')} />
         <Widget icona={ArrowLeftRight} etichetta="Arrivi/partenze" breve="Arrivi/part." valore={`${arrivi.length} · ${partenze.length}`} sotto="nel giorno" colore="verde" onClick={() => setAperto('movimenti')} />
         <Widget icona={TrendingUp} etichetta="Fatturato" valore={euroK(mese.fatturato)} sotto={`in ${nomeMese}`} colore="notte" onClick={() => setAperto('andamento')} />
@@ -73,7 +80,7 @@ export default function Cruscotto({ units, bookings, day, today, avvisi, ristora
         <Widget icona={Sparkles} etichetta="Pulizie" valore={partenze.length} sotto="da preparare" colore="neutro" onClick={() => setAperto('pulizie')} />
         <Widget icona={UtensilsCrossed} etichetta="Ristorante" valore={ristorante ? '–' : 'Spento'} sotto={ristorante ? 'in arrivo' : 'non attivo'} colore="viola" onClick={() => setAperto('ristorante')} />
         <Widget icona={Bell} etichetta="Avvisi" valore={promemoria} sotto={urgenti > 0 ? `${urgenti} urgenti` : 'nessuna urgenza'} colore="rosso" acceso={urgenti > 0} onClick={() => setAperto('avvisi')} />
-      </div>
+      </div>}
 
       {aperto === 'andamento' && (
         <Andamento units={units} bookings={bookings} day={day} onClose={() => setAperto(null)} onSelect={(u, g) => apri(u.id, g)} />

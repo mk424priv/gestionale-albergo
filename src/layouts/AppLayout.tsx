@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import {
-  ArrowLeft, CalendarDays, LayoutDashboard, Menu, Package, Plus, Settings,
+  ArrowLeft, BedDouble, CalendarDays, ChartLine, LayoutDashboard, Menu, Package, Plus, Settings,
   ShieldCheck, UtensilsCrossed, Wallet, X, type LucideIcon,
 } from 'lucide-react'
 import { useStruttura } from '../store/struttura'
@@ -18,19 +18,25 @@ interface Voce {
   breve: string
   icon: LucideIcon
   modulo?: 'albergo' | 'ristorante'
+  /** false: solo nel menu Altro e nel centro di controllo, non nella barra del PC. */
+  barra?: boolean
 }
 
 const VOCI: Voce[] = [
   { to: '/', label: 'Centro di controllo', breve: 'Controllo', icon: LayoutDashboard },
+  { to: '/camere', label: 'Camere', breve: 'Camere', icon: BedDouble, modulo: 'albergo' },
   { to: '/albergo/prenotazioni', label: 'Prenotazioni', breve: 'Prenotazioni', icon: CalendarDays, modulo: 'albergo' },
   { to: '/albergo/incassi', label: 'Incassi', breve: 'Incassi', icon: Wallet, modulo: 'albergo' },
-  { to: '/albergo/magazzino', label: 'Magazzino', breve: 'Magazzino', icon: Package, modulo: 'albergo' },
+  { to: '/albergo/magazzino', label: 'Magazzino', breve: 'Magazzino', icon: Package, modulo: 'albergo', barra: false },
   { to: '/adempimenti', label: 'Adempimenti', breve: 'Adempimenti', icon: ShieldCheck, modulo: 'albergo' },
-  { to: '/ristorante', label: 'Ristorante', breve: 'Ristorante', icon: UtensilsCrossed, modulo: 'ristorante' },
+  { to: '/ristorante', label: 'Ristorante', breve: 'Ristorante', icon: UtensilsCrossed, modulo: 'ristorante', barra: false },
+  { to: '/andamento', label: 'Andamento', breve: 'Andamento', icon: ChartLine },
   { to: '/impostazioni', label: 'Impostazioni', breve: 'Impostazioni', icon: Settings },
 ]
 
 const TITOLI: Record<string, string> = {
+  '/camere': 'Camere',
+  '/andamento': 'Andamento',
   '/albergo/prenotazioni': 'Prenotazioni',
   '/albergo/incassi': 'Incassi',
   '/albergo/magazzino': 'Magazzino',
@@ -77,7 +83,7 @@ export default function AppLayout() {
       <header className="hidden xl:flex shrink-0 h-16 items-center gap-4 px-5 bg-notte-700 text-[#f8f3ea]">
         <Marchio nome={struttura.nome} />
         <nav aria-label="Menu principale" className="flex gap-1 min-w-0">
-          {voci.map((v) => (
+          {voci.filter((v) => v.barra !== false).map((v) => (
             <NavLink key={v.to} to={v.to} end
               className={({ isActive }) => `flex items-center gap-1.5 px-2.5 py-2 rounded-full text-[13.5px] font-semibold whitespace-nowrap transition ${
                 isActive ? 'bg-crema text-notte-700' : 'text-notte-100 hover:bg-white/10'}`}>
@@ -123,7 +129,6 @@ export default function AppLayout() {
             <h1 className="text-2xl text-notte-700">{titolo}</h1>
           </div>
         )}
-        {home && <h1 className="sr-only">Centro di controllo</h1>}
         <div className="flex-1 min-h-0">
           <Outlet />
         </div>

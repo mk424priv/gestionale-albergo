@@ -1,39 +1,26 @@
-import { useMemo, useState } from 'react'
+import { useState } from 'react'
 import { CalendarDays, ChevronLeft, ChevronRight } from 'lucide-react'
 import { useStruttura } from '../store/struttura'
 import { useBookings } from '../store/bookings'
-import { useTabelle } from '../store/tabelle'
 import type { Unit } from '../data/units'
 import { addDays, fromISO, todayISO } from '../lib/dates'
-import { calcolaAvvisi } from '../lib/avvisi'
 import { ROOM_STATUS_META, type RoomStatus } from '../lib/roomStatus'
 import MappaPiani from '../components/centro/MappaPiani'
-import Cruscotto from '../components/centro/Cruscotto'
 import RoomPanel from '../components/centro/RoomPanel'
 
 const LEGENDA: RoomStatus[] = ['libera', 'arrivo', 'occupata', 'partenza', 'cambio']
 
-function saluto(): string {
-  const h = new Date().getHours()
-  return h < 13 ? 'Buongiorno' : h < 18 ? 'Buon pomeriggio' : 'Buonasera'
-}
-
 /**
- * Centro di controllo: una sola schermata, senza scorrere. In alto il giorno e
- * gli indicatori; tutto il resto è la mappa delle camere per piano.
+ * Camere: una sola schermata, senza scorrere. In alto il giorno, sotto la
+ * mappa delle camere per piano. Si apre dall'icona Camere del centro di controllo.
  */
-export default function Dashboard() {
+export default function Camere() {
   const { struttura, update } = useStruttura()
   const { bookings } = useBookings()
-  const { pronte } = useTabelle()
   const today = todayISO()
   const [day, setDay] = useState(today)
   const [aperta, setAperta] = useState<{ unitId: string; giorno: string } | null>(null)
 
-  const avvisi = useMemo(
-    () => calcolaAvvisi({ bookings, struttura, today, tabellePronte: pronte }),
-    [bookings, struttura, today, pronte],
-  )
   const unitaAperta = aperta ? struttura.units.find((u) => u.id === aperta.unitId) : undefined
   const d = fromISO(day)
   const scarto = Math.round((d.getTime() - fromISO(today).getTime()) / 86400000)
@@ -55,11 +42,10 @@ export default function Dashboard() {
   return (
     <div className="h-full mx-auto w-full max-w-[1800px] px-2.5 sm:px-6 py-2 sm:py-4 flex flex-col gap-2 sm:gap-3.5 overflow-hidden">
       <div className="flex items-center gap-2 sm:gap-3">
-        <p className="hidden xl:block font-display text-[26px] text-notte-700 mr-auto">{saluto()}, ecco la giornata</p>
         <button onClick={() => setDay(addDays(day, -1))} aria-label="Giorno precedente" className={freccia}>
           <ChevronLeft size={20} aria-hidden />
         </button>
-        <label className="relative flex-1 xl:flex-none min-w-0 h-11 sm:h-10 px-4 rounded-full bg-white border border-sabbia flex items-center justify-center gap-2 text-notte-700 cursor-pointer hover:bg-notte-50">
+        <label className="relative flex-1 sm:flex-none min-w-0 h-11 sm:h-10 px-4 rounded-full bg-white border border-sabbia flex items-center justify-center gap-2 text-notte-700 cursor-pointer hover:bg-notte-50">
           <CalendarDays size={17} className="shrink-0 hidden sm:block" aria-hidden />
           <span className="truncate text-sm font-bold">
             {quando && <span className="text-[#b45309]">{quando}, </span>}
@@ -75,9 +61,6 @@ export default function Dashboard() {
           <button onClick={() => setDay(today)} className="h-10 px-3 shrink-0 rounded-full text-sm font-bold text-notte-700 bg-notte-50 hover:bg-notte-100">Oggi</button>
         )}
       </div>
-
-      <Cruscotto units={struttura.units} bookings={bookings} day={day} today={today} avvisi={avvisi}
-        ristorante={struttura.moduli.ristorante} onSelect={(u, g) => setAperta({ unitId: u.id, giorno: g ?? day })} />
 
       <div className="flex-1 min-h-0">
         <MappaPiani units={struttura.units} bookings={bookings} day={day}

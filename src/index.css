@@ -72,6 +72,22 @@ h1, h2, .font-display {
   letter-spacing: -0.02em;
 }
 
+/* Centro di controllo: tocchi luminosi su pannello, badge e collegamenti. */
+.hub {
+  box-shadow: 0 0 0 1px rgb(233 162 59 / 0.12), 0 18px 50px -18px rgb(31 58 95 / 0.35), 0 0 60px -10px rgb(233 162 59 / 0.22);
+}
+.satellite-vivo {
+  border-color: rgb(233 162 59 / 0.7);
+  box-shadow: 0 0 0 1px rgb(233 162 59 / 0.25), 0 0 22px -4px rgb(233 162 59 / 0.45);
+}
+@keyframes battito {
+  0%, 100% { box-shadow: 0 0 0 0 rgb(233 162 59 / 0.6); }
+  50% { box-shadow: 0 0 0 5px rgb(233 162 59 / 0); }
+}
+.battito { animation: battito 2.4s ease-in-out infinite; }
+@keyframes flusso { to { stroke-dashoffset: -14; } }
+.linea-viva { stroke-dasharray: 2 5; animation: flusso 1.6s linear infinite; }
+
 /* Focus da tastiera ben visibile su fondo chiaro e sulla barra blu. */
 :focus-visible {
   outline: 2px solid var(--color-ambra);

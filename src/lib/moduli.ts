@@ -1,0 +1,127 @@
+import type { Booking } from '../types'
+import type { Struttura } from '../store/struttura'
+import { addDays } from './dates'
+import { calcolaAvvisi, type Tono } from './avvisi'
+import { daComunicare } from './alloggiati/giornata'
+import { euro, intervallo, percento, statistiche } from './periodo'
+
+/**
+ * Registro unico dei moduli del gestionale. Ogni modulo dichiara qui il suo
+ * numero chiave e le sue notifiche: il centro di controllo le mostra tutte, e
+ * un modulo nuovo compare in home semplicemente aggiungendolo a questa lista.
+ */
+
+export type IdModulo =
+  | 'camere' | 'prenotazioni' | 'ospiti' | 'questura' | 'adempimenti' | 'imposta' | 'istat'
+  | 'incassi' | 'pulizie' | 'ristorante' | 'magazzino' | 'andamento' | 'impostazioni'
+
+export type StatoModulo = 'attivo' | 'in_arrivo' | 'spento'
+
+export interface Notifica {
+  id: string
+  modulo: IdModulo
+  tono: Tono
+  titolo: string
+  testo: string
+  /** Pagina a cui porta il pulsante della notifica. */
+  to?: string
+  azione?: string
+}
+
+export interface Modulo {
+  id: IdModulo
+  nome: string
+  stato: StatoModulo
+  /** Numero chiave mostrato sull'icona. */
+  valore: string
+  /** Cosa misura il numero, in poche parole. */
+  sotto: string
+  /** Pagina del modulo; senza pagina si apre il pannello di dettaglio. */
+  to?: string
+  notifiche: Notifica[]
+}
+
+interface Ingressi {
+  bookings: Booking[]
+  struttura: Struttura
+  today: string
+  tabellePronte: boolean
+}
+
+// A quale modulo appartiene ogni avviso calcolato in avvisi.ts.
+const MODULO_DELL_AVVISO: Record<string, IdModulo> = {
+  'schedine-ieri': 'questura',
+  'schedine-oggi': 'questura',
+  'senza-ospiti': 'questura',
+  tabelle: 'questura',
+  saldi: 'incassi',
+  'da-confermare': 'prenotazioni',
+  'senza-prezzo': 'prenotazioni',
+  piva: 'adempimenti',
+  cin: 'adempimenti',
+}
+
+const PESO: Record<Tono, number> = { critico: 0, attenzione: 1, info: 2, ok: 3 }
+
+const plurale = (n: number, uno: string, molti: string) => `${n} ${n === 1 ? uno : molti}`
+const elenco = (bs: Booking[]) => bs.map((b) => b.guestName).join(', ')
+
+export function calcolaModuli({ bookings, struttura, today, tabellePronte }: Ingressi): Modulo[] {
+  const units = struttura.units
+  const notifiche: Notifica[] = calcolaAvvisi({ bookings, struttura, today, tabellePronte })
+    .filter((a) => MODULO_DELL_AVVISO[a.id])
+    .map((a) => ({ id: a.id, modulo: MODULO_DELL_AVVISO[a.id], tono: a.tono, titolo: a.titolo, testo: a.testo, to: a.to, azione: a.azione }))
+
+  const arrivi = bookings.filter((b) => b.checkIn === today)
+  const partenze = bookings.filter((b) => b.checkOut === today)
+  const presenti = bookings.filter((b) => b.checkIn <= today && today < b.checkOut)
+  const occupate = new Set(presenti.map((b) => b.unitId)).size
+
+  if (arrivi.length > 0) {
+    notifiche.push({ id: 'arrivi-oggi', modulo: 'camere', tono: 'info', titolo: `${plurale(arrivi.length, 'arrivo', 'arrivi')} oggi`, testo: elenco(arrivi), to: '/camere', azione: 'Apri le camere' })
+  }
+  if (partenze.length > 0) {
+    notifiche.push({ id: 'partenze-oggi', modulo: 'camere', tono: 'info', titolo: `${plurale(partenze.length, 'partenza', 'partenze')} oggi`, testo: elenco(partenze), to: '/camere', azione: 'Apri le camere' })
+    notifiche.push({ id: 'pulizie-oggi', modulo: 'pulizie', tono: 'attenzione', titolo: `${plurale(partenze.length, 'camera', 'camere')} da preparare`, testo: 'Dopo le partenze di oggi le camere vanno pulite prima dei nuovi arrivi.', azione: 'Vedi le camere' })
+  }
+
+  const { da, a } = intervallo({ vista: 'mese', ref: today })
+  const mese = statistiche(bookings, units, da, a)
+  const nomeMese = new Date(today + 'T12:00:00').toLocaleDateString('it-IT', { month: 'long' })
+  const saldi = bookings.reduce((s, b) => s + Math.max((b.prezzo ?? 0) - (b.incassato ?? 0), 0), 0)
+  const schedine = daComunicare(bookings, today) + daComunicare(bookings, addDays(today, -1))
+  const ospitiRegistrati = presenti.reduce((s, b) => s + (b.ospiti?.length ?? 0), 0)
+  const prossimi7 = bookings.filter((b) => b.checkIn > today && b.checkIn <= addDays(today, 7)).length
+  const albergo = struttura.moduli.albergo
+  const ristorante = struttura.moduli.ristorante
+
+  const base: Omit<Modulo, 'notifiche'>[] = [
+    { id: 'camere', nome: 'Camere', stato: albergo ? 'attivo' : 'spento', valore: `${occupate}/${units.length}`, sotto: 'occupate stanotte', to: '/camere' },
+    { id: 'prenotazioni', nome: 'Prenotazioni', stato: albergo ? 'attivo' : 'spento', valore: String(prossimi7), sotto: 'arrivi nei prossimi 7 giorni', to: '/albergo/prenotazioni' },
+    { id: 'ospiti', nome: 'Ospiti', stato: 'in_arrivo', valore: String(ospitiRegistrati), sotto: 'registrati in casa' },
+    { id: 'questura', nome: 'Questura', stato: albergo ? 'attivo' : 'spento', valore: String(schedine), sotto: schedine === 0 ? 'tutto comunicato' : 'schedine da inviare', to: '/adempimenti' },
+    { id: 'adempimenti', nome: 'Adempimenti', stato: 'attivo', valore: '', sotto: 'P. IVA, CIN, scadenze', to: '/impostazioni' },
+    { id: 'imposta', nome: 'Imposta di soggiorno', stato: 'in_arrivo', valore: '', sotto: 'calcolo e versamenti' },
+    { id: 'istat', nome: 'ISTAT', stato: 'in_arrivo', valore: '', sotto: 'movimento clienti' },
+    { id: 'incassi', nome: 'Incassi', stato: albergo ? 'attivo' : 'spento', valore: euro(saldi), sotto: 'da incassare', to: '/albergo/incassi' },
+    { id: 'pulizie', nome: 'Pulizie', stato: albergo ? 'attivo' : 'spento', valore: String(partenze.length), sotto: 'camere da preparare' },
+    { id: 'ristorante', nome: 'Ristorante', stato: ristorante ? 'in_arrivo' : 'spento', valore: '', sotto: ristorante ? 'coperti, cassa, HACCP' : 'non attivo', to: '/ristorante' },
+    { id: 'magazzino', nome: 'Magazzino', stato: 'in_arrivo', valore: '', sotto: 'scorte e acquisti', to: '/albergo/magazzino' },
+    { id: 'andamento', nome: 'Andamento', stato: 'attivo', valore: euro(mese.fatturato), sotto: `fatturato di ${nomeMese} · ${percento(mese.occupazione)}`, to: '/andamento' },
+    { id: 'impostazioni', nome: 'Impostazioni', stato: 'attivo', valore: '', sotto: 'struttura e camere', to: '/impostazioni' },
+  ]
+
+  return base.map((m) => ({
+    ...m,
+    notifiche: notifiche.filter((n) => n.modulo === m.id).sort((x, y) => PESO[x.tono] - PESO[y.tono]),
+  }))
+}
+
+/** Tutte le notifiche di tutti i moduli, dalla più urgente. */
+export function tutteLeNotifiche(moduli: Modulo[]): Notifica[] {
+  return moduli.flatMap((m) => m.notifiche).sort((x, y) => PESO[x.tono] - PESO[y.tono])
+}
+
+export function urgenti(ns: Notifica[]): number {
+  return ns.filter((n) => n.tono === 'critico' || n.tono === 'attenzione').length
+}
