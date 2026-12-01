@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import type { Unit, UnitType } from '../../data/units'
+import { pianoDi, type Unit, type UnitType } from '../../data/units'
 import { useStruttura } from '../../store/struttura'
 import { useBookings } from '../../store/bookings'
 import { STATUS_META, type Booking } from '../../types'
@@ -19,6 +19,8 @@ export default function RoomPanel({ unit, day, onClose }: { unit: Unit; day: str
   const [nome, setNome] = useState(unit.label)
   const [tipo, setTipo] = useState<UnitType>(unit.type)
   const [posti, setPosti] = useState(String(unit.postiLetto))
+  const pianoAttuale = pianoDi(unit, struttura.units)
+  const [piano, setPiano] = useState(String(pianoAttuale))
   const [errore, setErrore] = useState('')
 
   const del = roomDay(bookings, unit.id, day)
@@ -27,15 +29,16 @@ export default function RoomPanel({ unit, day, onClose }: { unit: Unit; day: str
   const oggi = todayISO()
   const prossime = sue.filter((b) => b.checkOut >= oggi).reverse()
   const passate = sue.filter((b) => b.checkOut < oggi)
-  const modificato = nome !== unit.label || tipo !== unit.type || Number(posti) !== unit.postiLetto
+  const modificato = nome !== unit.label || tipo !== unit.type || Number(posti) !== unit.postiLetto || Number(piano) !== pianoAttuale
 
   function salvaCamera() {
     if (!nome.trim()) return setErrore('La camera deve avere un nome.')
-    if (!(Number(posti) >= 1)) return setErrore('Servono almeno un posto letto.')
+    if (!(Number(posti) >= 1)) return setErrore('Serve almeno un posto letto.')
+    if (!Number.isInteger(Number(piano))) return setErrore('Il piano deve essere un numero intero (0 = piano terra).')
     setErrore('')
     update({
       units: struttura.units.map((u) =>
-        u.id === unit.id ? { ...u, label: nome.trim(), type: tipo, postiLetto: Math.round(Number(posti)) } : u,
+        u.id === unit.id ? { ...u, label: nome.trim(), type: tipo, postiLetto: Math.round(Number(posti)), piano: Number(piano) } : u,
       ),
     })
   }
@@ -97,7 +100,7 @@ export default function RoomPanel({ unit, day, onClose }: { unit: Unit; day: str
 
           <Sezione titolo="Dati della camera">
             <div className="rounded-2xl bg-white border border-slate-200 p-3 space-y-3">
-              <div className="grid grid-cols-[1fr_auto] gap-2">
+              <div className="grid grid-cols-[1fr_auto_auto] gap-2">
                 <label className="block">
                   <span className="block text-xs font-semibold text-slate-500 mb-1">Nome</span>
                   <input className="input" value={nome} onChange={(e) => setNome(e.target.value)} />
@@ -105,6 +108,10 @@ export default function RoomPanel({ unit, day, onClose }: { unit: Unit; day: str
                 <label className="block w-24">
                   <span className="block text-xs font-semibold text-slate-500 mb-1">Posti letto</span>
                   <input className="input text-center" type="number" min={1} max={50} value={posti} onChange={(e) => setPosti(e.target.value)} />
+                </label>
+                <label className="block w-20">
+                  <span className="block text-xs font-semibold text-slate-500 mb-1" title="0 = piano terra">Piano</span>
+                  <input className="input text-center" type="number" min={-3} max={30} value={piano} onChange={(e) => setPiano(e.target.value)} />
                 </label>
               </div>
               <div className="flex gap-2">
