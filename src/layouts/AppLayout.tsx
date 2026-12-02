@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
+import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { ArrowLeft, Moon, Sun, LayoutDashboard, Plus } from 'lucide-react'
 import { useStruttura } from '../store/struttura'
 import { todayISO } from '../lib/dates'
@@ -60,7 +60,7 @@ export default function AppLayout() {
     <div className="h-dvh flex flex-col">
       {/* PC: barra in alto */}
       <header className="hidden lg:flex shrink-0 h-16 items-center gap-4 px-5 bg-(--barra) text-[#f8f3ea]">
-        <Link to="/" aria-label="Torna al centro di controllo"><Marchio nome={struttura.nome} /></Link>
+        <Marchio nome={struttura.nome} />
         <NavLink to="/" end
           className={({ isActive }) => `flex items-center gap-1.5 px-3 py-2 rounded-full text-[13.5px] font-semibold whitespace-nowrap transition ${
             isActive ? 'bg-crema text-marca' : 'text-white/80 hover:bg-white/10'}`}>

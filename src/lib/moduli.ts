@@ -14,7 +14,7 @@ import { statoPulizie } from './gestione'
  */
 
 export type IdModulo =
-  | 'camere' | 'ospiti' | 'questura' | 'adempimenti' | 'imposta' | 'istat'
+  | 'camere' | 'ospiti' | 'adempimenti' | 'imposta' | 'istat'
   | 'finanza' | 'pulizie' | 'ristorante' | 'magazzino' | 'impostazioni' | 'agente'
   | 'tariffe' | 'ricevute'
 
@@ -55,10 +55,10 @@ interface Ingressi {
 
 // A quale modulo appartiene ogni avviso calcolato in avvisi.ts.
 const MODULO_DELL_AVVISO: Record<string, IdModulo> = {
-  'schedine-ieri': 'questura',
-  'schedine-oggi': 'questura',
-  'senza-ospiti': 'questura',
-  tabelle: 'questura',
+  'schedine-ieri': 'adempimenti',
+  'schedine-oggi': 'adempimenti',
+  'senza-ospiti': 'adempimenti',
+  tabelle: 'adempimenti',
   saldi: 'finanza',
   // Le prenotazioni vivono dentro Camere (mappa e planning).
   'da-confermare': 'camere',
@@ -128,8 +128,8 @@ export function calcolaModuli({ bookings, struttura, today, tabellePronte, ultim
   const base: Omit<Modulo, 'notifiche'>[] = [
     { id: 'camere', nome: 'Camere', stato: albergo ? 'attivo' : 'spento', valore: `${occupate}/${units.length}`, sotto: 'occupate stanotte', to: '/camere' },
     { id: 'ospiti', nome: 'Ospiti', stato: 'attivo', valore: String(ospitiRegistrati), sotto: 'registrati in casa', to: '/ospiti' },
-    { id: 'questura', nome: 'Questura', stato: albergo ? 'attivo' : 'spento', valore: String(schedine), sotto: schedine === 0 ? 'tutto comunicato' : 'schedine da inviare', to: '/adempimenti' },
-    { id: 'adempimenti', nome: 'Adempimenti', stato: 'attivo', valore: '', sotto: 'P. IVA, CIN, scadenze', to: '/impostazioni' },
+    // Un solo modulo per gli obblighi: schedine Questura, dati fiscali e scadenze.
+    { id: 'adempimenti', nome: 'Adempimenti', stato: 'attivo', valore: albergo ? String(schedine) : '', sotto: !albergo ? 'P. IVA, CIN, scadenze' : schedine === 0 ? 'schedine comunicate' : 'schedine Questura da inviare', to: '/adempimenti' },
     { id: 'imposta', nome: 'Imposta di soggiorno', stato: albergo ? 'attivo' : 'spento', valore: imposta ? euro(imposta.totale) : '', sotto: imposta ? `dovuta per ${nomeMese}` : 'da impostare', to: '/imposta' },
     { id: 'istat', nome: 'ISTAT', stato: albergo ? 'attivo' : 'spento', valore: '', sotto: `movimento di ${nomeMese}`, to: '/istat' },
     { id: 'finanza', nome: 'Finanza', stato: 'attivo', valore: euro(mese.fatturato), sotto: `fatturato di ${nomeMese}`, to: '/finanza' },

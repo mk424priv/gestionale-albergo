@@ -16,7 +16,7 @@ const run = (bookings: Booking[], s = struttura) =>
 describe('moduli', () => {
   it('elenca tutti i moduli, anche quelli in arrivo', () => {
     const m = run([])
-    expect(m).toHaveLength(14)
+    expect(m).toHaveLength(13)
     expect(m.find((x) => x.id === 'istat')?.stato).toBe('attivo')
     expect(m.find((x) => x.id === 'magazzino')?.stato).toBe('in_arrivo')
     expect(m.find((x) => x.id === 'ristorante')?.stato).toBe('spento')
@@ -24,7 +24,7 @@ describe('moduli', () => {
   it('assegna le notifiche al modulo giusto', () => {
     const m = run([bk({}), bk({ id: 'b2', unitId: 'cam-2', guestName: 'Neri', checkIn: '2026-11-28', checkOut: '2026-12-01', incassato: 40, alloggiati: { modo: 'file', inviatoIl: 'x' } })])
     const di = (id: string) => m.find((x) => x.id === id)!.notifiche.map((n) => n.id)
-    expect(di('questura')).toContain('schedine-oggi')
+    expect(di('adempimenti')).toContain('schedine-oggi')
     expect(di('finanza')).toContain('saldi')
     expect(di('pulizie')).toEqual(['pulizie-oggi'])
     expect(di('camere')).toEqual(['arrivi-oggi', 'partenze-oggi'])

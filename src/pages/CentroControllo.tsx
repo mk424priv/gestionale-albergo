@@ -1,7 +1,7 @@
 import { useMemo, useState, type ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
-  BedDouble, Bot, ClipboardCheck, FileText, Landmark, Package, Settings,
+  BedDouble, Bot, ClipboardCheck, Landmark, Package, Settings,
   Sparkles, UserRound, UtensilsCrossed, Wallet, BarChart3, Tags, Receipt, Bell, ArrowRight, type LucideIcon,
 } from 'lucide-react'
 import { useStruttura, type Struttura } from '../store/struttura'
@@ -22,7 +22,7 @@ import LogPrenotazioni from '../components/LogPrenotazioni'
 import { occupazioneDel, prezzoSuggerito, statoPulizie, TARIFFE_PREDEFINITE } from '../lib/gestione'
 
 const ICONE: Record<IdModulo, LucideIcon> = {
-  camere: BedDouble, ospiti: UserRound, questura: FileText,
+  camere: BedDouble, ospiti: UserRound,
   adempimenti: ClipboardCheck, imposta: Landmark, istat: BarChart3, finanza: Wallet, pulizie: Sparkles,
   ristorante: UtensilsCrossed, magazzino: Package, impostazioni: Settings, agente: Bot,
   tariffe: Tags, ricevute: Receipt,
@@ -32,19 +32,19 @@ const ICONE: Record<IdModulo, LucideIcon> = {
 // Planning e prenotazioni stanno dentro Camere; incassi e andamento dentro Finanza.
 // Camere e Finanza non hanno un riquadro: si aprono dai numeri del pannello centrale.
 const SOPRA: IdModulo[] = ['pulizie', 'ospiti', 'ricevute', 'tariffe']
-const DESTRA: IdModulo[] = ['imposta', 'istat']
-const SOTTO: IdModulo[] = ['ristorante', 'magazzino', 'agente', 'impostazioni']
-const SINISTRA: IdModulo[] = ['questura', 'adempimenti']
+const DESTRA: IdModulo[] = ['istat', 'impostazioni']
+const SOTTO: IdModulo[] = ['ristorante', 'magazzino', 'agente']
+const SINISTRA: IdModulo[] = ['adempimenti', 'imposta']
 
 // Telefono: gli altri moduli in una griglia 4 x 3 senza scorrere.
-const TELEFONO: IdModulo[] = ['questura', 'pulizie', 'adempimenti', 'imposta', 'istat',
+const TELEFONO: IdModulo[] = ['adempimenti', 'pulizie', 'imposta', 'istat',
   'ricevute', 'tariffe', 'ospiti', 'ristorante', 'magazzino', 'agente', 'impostazioni']
-const LARGHI: IdModulo[] = []
+const LARGHI: IdModulo[] = ['adempimenti']
 const NOME_BREVE: Partial<Record<IdModulo, string>> = { imposta: 'Imposta' }
 // Sul telefono il dettaglio sotto il nome deve stare in una riga.
 const SOTTO_BREVE: Partial<Record<IdModulo, string>> = {
   pulizie: 'da pulire', istat: 'questo mese', tariffe: 'suggerite',
-  ospiti: 'in casa', adempimenti: 'P. IVA, CIN', questura: 'da inviare', camere: 'occupate', ricevute: 'da emettere',
+  ospiti: 'in casa',  camere: 'occupate', ricevute: 'da emettere',
 }
 
 // Moduli senza una pagina propria: aprono un pannello di dettaglio.
@@ -112,7 +112,9 @@ export default function CentroControllo() {
         {cornice ? (
           <div className="h-full w-full grid gap-3 grid-cols-[minmax(13rem,15rem)_repeat(4,minmax(0,1fr))_minmax(13rem,15rem)] grid-rows-[5.6rem_minmax(0,1fr)_5.6rem]">
             {SOPRA.map((id, i) => posto(id, i + 2, 1))}
-            {SOTTO.map((id, i) => posto(id, i + 2, 3))}
+            <div className="min-h-0 min-w-0 grid gap-3" style={{ gridColumn: '2 / 6', gridRow: 3, gridTemplateColumns: `repeat(${SOTTO.length}, minmax(0,1fr))` }}>
+              {SOTTO.map((id) => <Tile key={id} m={byId(id)} onClick={() => apriModulo(byId(id))}>{contenuti.piccoli[id]}</Tile>)}
+            </div>
             <div className="min-h-0 min-w-0 grid grid-rows-2 gap-3" style={{ gridColumn: 1, gridRow: '1 / 4' }}>
               {SINISTRA.map((id) => <Tile key={id} m={byId(id)} verticale onClick={() => apriModulo(byId(id))}>{contenuti[id]}</Tile>)}
             </div>
@@ -193,7 +195,7 @@ function useContenuti(struttura: Struttura, bs: Booking[], oggi: string, tabelle
       voce(!!struttura.cin, 'Codice CIN', struttura.cin ? 'ok' : 'manca'),
       voce(tabelle, 'Tabelle Alloggiati', tabelle ? 'ok' : 'mancano'),
       voce(!!struttura.comune, 'Comune', struttura.comune ? 'ok' : 'manca'),
-    ].sort((x, y) => Number(x.ok) - Number(y.ok)).slice(0, 3)
+    ].sort((x, y) => Number(x.ok) - Number(y.ok))
     const fatt = passati.map((g) => statistiche(bs, units, g, addDays(g, 1)).fatturato)
     const stati = units.map((u) => roomDay(bs, u.id, oggi).status)
     const cfg = struttura.imposta
@@ -207,7 +209,7 @@ function useContenuti(struttura: Struttura, bs: Booking[], oggi: string, tabelle
       camere: striscia,
       finanza: <Barre valori={fatt} oggi={6} compatte />,
       pulizie: <Progresso v={libere.length ? pronte / libere.length : 1} ambra />,
-      questura: schedine.length
+      adempimenti: schedine.length
         ? <Righe mini righe={schedine.slice(0, 2).map((b) => ({ tono: b.checkIn === ieri ? 'c' : 'a', testo: `${b.guestName} · ${nome(b.unitId)}`, valore: b.checkIn === ieri ? 'ieri' : 'oggi' }))} />
         : undefined,
     }
@@ -234,10 +236,12 @@ function useContenuti(struttura: Struttura, bs: Booking[], oggi: string, tabelle
         { tono: 'n', testo: 'Camera venerdì', valore: euro(prezzoSuggerito(t, 'camera', venerdi, occ(venerdi)).prezzo) },
         { tono: 'n', testo: 'Appartamento stanotte', valore: euro(prezzoSuggerito(t, 'appartamento', oggi, occ(oggi)).prezzo) },
       ]} />,
-      questura: schedine.length
-        ? <Righe righe={schedine.slice(0, 3).map((b) => ({ tono: b.checkIn === ieri ? 'c' : 'a', testo: `${b.guestName} · ${nome(b.unitId)}`, valore: b.checkIn === ieri ? 'ieri' : 'oggi' }))} />
-        : <Righe righe={[{ tono: 'ok', testo: 'Tutto comunicato', valore: '' }]} />,
-      adempimenti: <Righe righe={adempimenti.map((v) => ({ tono: v.ok ? 'ok' : 'a', testo: v.testo, valore: v.stato }))} />,
+      adempimenti: <Righe righe={[
+        ...(schedine.length
+          ? schedine.slice(0, 3).map((b): { tono: TonoRiga; testo: string; valore: string } => ({ tono: b.checkIn === ieri ? 'c' : 'a', testo: `${b.guestName} · ${nome(b.unitId)}`, valore: b.checkIn === ieri ? 'ieri' : 'oggi' }))
+          : [{ tono: 'ok' as TonoRiga, testo: 'Schedine Questura', valore: 'comunicate' }]),
+        ...adempimenti.map((v) => ({ tono: (v.ok ? 'ok' : 'a') as TonoRiga, testo: v.testo, valore: v.stato })),
+      ].slice(0, 5)} />,
       imposta: cfg?.attiva
         ? <Righe righe={[{ tono: 'n', testo: `${euro(cfg.tariffa)} a persona per notte`, valore: '' }, { tono: 'n', testo: cfg.maxNotti ? `fino a ${cfg.maxNotti} notti` : 'senza limite di notti', valore: '' }]} />
         : <Righe righe={[{ tono: 'a', testo: 'Tariffa del Comune', valore: 'manca' }, { tono: 'n', testo: 'Esenzioni e notti massime', valore: '' }]} />,
