@@ -30,15 +30,15 @@ const ICONE: Record<IdModulo, LucideIcon> = {
 
 // Cornice intorno al pannello, angoli compresi: 6 sopra (il primo è "Nuova
 // prenotazione"), 3 a destra, 6 sotto, 3 a sinistra.
-const SOPRA: IdModulo[] = ['camere', 'planning', 'prenotazioni', 'incassi', 'pulizie']
+const SOPRA: IdModulo[] = ['planning', 'prenotazioni', 'incassi', 'pulizie']
 const DESTRA: IdModulo[] = ['andamento', 'ricevute', 'tariffe']
 const SOTTO: IdModulo[] = ['istat', 'ospiti', 'ristorante', 'magazzino', 'agente', 'impostazioni']
 const SINISTRA: IdModulo[] = ['questura', 'adempimenti', 'imposta']
 
 // Telefono: tutti i moduli in una griglia 4 x 5 senza scorrere; i larghi occupano due colonne.
-const TELEFONO: IdModulo[] = ['camere', 'planning', 'prenotazioni', 'questura', 'pulizie', 'incassi', 'adempimenti', 'imposta', 'istat',
+const TELEFONO: IdModulo[] = ['planning', 'prenotazioni', 'questura', 'pulizie', 'incassi', 'adempimenti', 'imposta', 'istat',
   'ricevute', 'andamento', 'tariffe', 'ospiti', 'ristorante', 'magazzino', 'agente', 'impostazioni']
-const LARGHI: IdModulo[] = ['camere', 'questura', 'andamento']
+const LARGHI: IdModulo[] = ['planning', 'questura', 'incassi', 'andamento']
 const NOME_BREVE: Partial<Record<IdModulo, string>> = { imposta: 'Imposta' }
 // Sul telefono il dettaglio sotto il nome deve stare in una riga.
 const SOTTO_BREVE: Partial<Record<IdModulo, string>> = {
@@ -118,7 +118,9 @@ export default function CentroControllo() {
                 <span className="min-w-0"><span className="block text-[14px] font-extrabold leading-tight">Nuova prenotazione</span><span className="block text-[11.5px] opacity-80 truncate">camera, date e prezzo</span></span>
               </button>
             </div>
-            {SOPRA.map((id, i) => posto(id, i + 2, 1))}
+            <div className="min-h-0 min-w-0 grid grid-cols-4 gap-3" style={{ gridColumn: '2 / 7', gridRow: 1 }}>
+              {SOPRA.map((id) => <div key={id} className="min-h-0 min-w-0"><Tile m={byId(id)} onClick={() => apriModulo(byId(id))}>{contenuti[id]}</Tile></div>)}
+            </div>
             {DESTRA.map((id, i) => posto(id, 6, i + 2, true))}
             {SOTTO.map((id, i) => posto(id, i + 1, 5))}
             {SINISTRA.map((id, i) => posto(id, 1, i + 2, true))}
