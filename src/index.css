@@ -337,9 +337,10 @@ h1, h2, .font-display {
 
 /* Camere: nel tema scuro i riquadri si staccano dallo sfondo */
 .camera.libera { border-style: dashed; }
-:root[data-theme='dark'] .camera:not(.libera) { background: #1b2640; border-color: #3d4d70; }
-:root[data-theme='dark'] .camera.libera { background: #121b30; border-color: #2c3a5a; }
-:root[data-theme='dark'] .camera .t-mu { color: #a9b4cb; }
+:root[data-theme='dark'] .camera:not(.libera) { background: #31456c; border-color: #6f86b3; box-shadow: 0 6px 16px -8px rgb(0 0 0 / .7); }
+:root[data-theme='dark'] .camera.libera { background: #19243d; border-color: #46587f; }
+:root[data-theme='dark'] .camera .t-mu { color: #c9d3e6; }
+:root[data-theme='dark'] .camera .border-sabbia { border-color: #5a6f9c; }
 .camera:not(.libera) { border-left-width: 6px; }
 :root .camera.occupata { border-left-color: #4f86d6; }
 :root .camera.arrivo { border-left-color: #2f9e62; }
