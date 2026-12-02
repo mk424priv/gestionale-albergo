@@ -4,11 +4,15 @@ import tailwindcss from '@tailwindcss/vite'
 import { VitePWA } from 'vite-plugin-pwa'
 
 // https://vite.dev/config/
+const anteprima = !!process.env.VITE_ANTEPRIMA
+
 export default defineConfig({
+  // L'anteprima da approvare si apre da qualsiasi cartella, senza app installabile.
+  base: anteprima ? './' : '/',
   plugins: [
     react(),
     tailwindcss(),
-    VitePWA({
+    !anteprima && VitePWA({
       registerType: 'autoUpdate',
       manifest: {
         name: 'Gestionale Albergo-Ristorante',

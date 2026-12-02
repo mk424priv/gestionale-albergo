@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react'
+import { useMemo, useRef, useState, type ReactNode } from 'react'
 import { ChevronLeft, ChevronRight, Move } from 'lucide-react'
 import { useStruttura } from '../store/struttura'
 import { useBookings } from '../store/bookings'
@@ -24,7 +24,7 @@ interface Trascina { id: string; x0: number; y0: number; dx: number; dy: number;
  * spostano trascinandole; un clic apre la camera, un clic su un giorno libero
  * crea una prenotazione.
  */
-export default function Planning() {
+export default function Planning({ interruttore }: { interruttore?: ReactNode }) {
   const { struttura } = useStruttura()
   const { bookings, updateBooking } = useBookings()
   const oggi = todayISO()
@@ -81,7 +81,8 @@ export default function Planning() {
 
   return (
     <div className="h-full flex flex-col gap-2 sm:gap-3 mx-auto w-full max-w-[1800px] px-2.5 sm:px-5 py-2 sm:py-3.5">
-      <div className="flex items-center gap-1.5 sm:gap-2">
+      <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+        {interruttore}
         <button onClick={() => setInizio(addDays(inizio, -7))} aria-label="Settimana precedente" className="w-10 h-10 shrink-0 rounded-full border border-sabbia bg-superficie text-marca flex items-center justify-center hover:bg-notte-50"><ChevronLeft size={20} aria-hidden /></button>
         <span className="h-10 px-3 sm:px-4 rounded-full bg-superficie border border-sabbia text-sm font-bold text-marca flex items-center capitalize whitespace-nowrap">{mese}</span>
         <button onClick={() => setInizio(addDays(inizio, 7))} aria-label="Settimana successiva" className="w-10 h-10 shrink-0 rounded-full border border-sabbia bg-superficie text-marca flex items-center justify-center hover:bg-notte-50"><ChevronRight size={20} aria-hidden /></button>
@@ -92,7 +93,7 @@ export default function Planning() {
               aria-label={`${n} giorni`} className={`px-2.5 sm:px-3 py-1.5 rounded-full text-sm font-semibold ${giorniVisti === n ? 'bg-superficie text-marca shadow-sm' : 'text-stone-500'}`}>{n}<span className="hidden sm:inline"> giorni</span></button>
           ))}
         </div>
-        <p className="ml-auto hidden md:flex items-center gap-1.5 text-xs text-stone-500"><Move size={14} aria-hidden /> Trascina una prenotazione per cambiare camera o date</p>
+        <p className="ml-auto hidden 2xl:flex items-center gap-1.5 text-xs text-stone-500"><Move size={14} aria-hidden /> Trascina una prenotazione per cambiare camera o date</p>
       </div>
       <p role="status" className={msg ? 'text-sm font-semibold text-marca' : 'sr-only'}>{msg}</p>
 
