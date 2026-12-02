@@ -325,3 +325,27 @@ h1, h2, .font-display {
   }
   .hover\:-translate-y-px:hover { transform: none; }
 }
+
+/* Pannello in alto: numeri e scritte più spessi e leggibili */
+.cc-kpi .cc-num { font-weight: 600; letter-spacing: -0.02em; }
+.cc-kpi .cc-tenue { font-weight: 700; color: #d6deeb; }
+.cc-kpi em { font-weight: 500; }
+@media (min-width: 640px) {
+  .cc-kpi .cc-num { font-size: 42px; }
+  .cc-kpi .cc-tenue { font-size: 13px; }
+}
+
+/* Camere: nel tema scuro i riquadri si staccano dallo sfondo */
+.camera.libera { border-style: dashed; }
+:root[data-theme='dark'] .camera:not(.libera) { background: #1b2640; border-color: #3d4d70; }
+:root[data-theme='dark'] .camera.libera { background: #121b30; border-color: #2c3a5a; }
+:root[data-theme='dark'] .camera .t-mu { color: #a9b4cb; }
+.camera:not(.libera) { border-left-width: 6px; }
+:root .camera.occupata { border-left-color: #4f86d6; }
+:root .camera.arrivo { border-left-color: #2f9e62; }
+:root .camera.partenza { border-left-color: #e9a23b; }
+:root .camera.cambio { border-left-color: #9a73d6; }
+:root[data-theme='dark'] .camera.occupata { border-left-color: #4f86d6; }
+:root[data-theme='dark'] .camera.arrivo { border-left-color: #2f9e62; }
+:root[data-theme='dark'] .camera.partenza { border-left-color: #e9a23b; }
+:root[data-theme='dark'] .camera.cambio { border-left-color: #9a73d6; }

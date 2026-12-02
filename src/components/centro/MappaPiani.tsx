@@ -1,7 +1,7 @@
 import { Plus } from 'lucide-react'
 import type { Booking } from '../../types'
 import { nomePiano, perPiano, type Unit } from '../../data/units'
-import { addDays, fromISO, nights } from '../../lib/dates'
+import { addDays, fromISO } from '../../lib/dates'
 import { roomDay, ROOM_STATUS_META, type RoomStatus } from '../../lib/roomStatus'
 import { useMedia } from '../../lib/useMedia'
 
@@ -70,6 +70,10 @@ const TONI: Record<Etichetta['tono'], string> = {
   blu: 'bg-(--h-dcebf7) text-(--h-1f4e79)',
 }
 
+const cognomeNome = (n: string) => {
+  const t = n.trim().split(/\s+/)
+  return t.length > 1 ? `${t[t.length - 1]} ${t.slice(0, -1).join(' ')}` : n
+}
 const giorno = (iso: string) => fromISO(iso).toLocaleDateString('it-IT', { day: 'numeric', month: 'short' })
 const euro0 = (n: number) => `${Math.round(n).toLocaleString('it-IT')} €`
 
@@ -82,8 +86,9 @@ function Camera({ u, bookings, day, compatta, onClick }: { u: Unit; bookings: Bo
   const daPagare = saldo(b) + saldo(via)
   // Schedina Questura: va inviata per gli arrivi di oggi e di ieri.
   const schedina = b && (b.checkIn === day || b.checkIn === addDays(day, -1)) ? (b.alloggiati ? 'ok' : 'manca') : null
-  const ospiti = b?.ospiti?.length ?? 0
-  const notti = b ? nights(b.checkIn, b.checkOut) : 0
+  const prossimo = bookings
+    .filter((x) => x.unitId === u.id && x.checkIn > day)
+    .sort((x, y) => x.checkIn.localeCompare(y.checkIn))[0]
 
   const etichette: Etichetta[] = []
   if (daPagare > 0) etichette.push({ testo: `Saldo ${euro0(daPagare)}`, breve: `Saldo ${euro0(daPagare)}`, tono: 'giallo' })
@@ -93,48 +98,54 @@ function Camera({ u, bookings, day, compatta, onClick }: { u: Unit; bookings: Bo
   if (b && b.status === 'opzione') etichette.push({ testo: 'Opzione', breve: 'Opzione', tono: 'blu' })
   if (b && (b.status === 'in_attesa' || b.status === 'da_confermare')) etichette.push({ testo: 'Da confermare', breve: 'Da confermare', tono: 'giallo' })
 
-  const sotto = b
-    ? `${giorno(b.checkIn)} → ${giorno(b.checkOut)} · ${ospiti > 0 ? `${ospiti} ${ospiti === 1 ? 'ospite' : 'ospiti'}` : `${notti} ${notti === 1 ? 'notte' : 'notti'}`}`
-    : via ? `Parte oggi` : `${u.postiLetto} posti letto`
+  const nomeB = b ? cognomeNome(b.guestName) : via ? cognomeNome(via.guestName) : ''
+  const proxTesto = prossimo ? `${cognomeNome(prossimo.guestName)}` : ''
+  const proxDate = prossimo ? `dal ${giorno(prossimo.checkIn)} al ${giorno(prossimo.checkOut)}` : ''
+  const stato = d.status === 'libera' ? '' : meta.label
+  const classi = `camera ${d.status}`
 
   if (compatta) {
-    const cognome = (n: string) => n.trim().split(/\s+/).slice(-1)[0]
     const e = etichette[0]
     return (
       <button onClick={onClick} aria-label={`${u.label}: ${meta.label}${b ? ', ' + b.guestName : ''}`}
-        className={`min-h-0 min-w-0 overflow-hidden rounded-xl border px-1.5 py-1 text-left flex flex-col gap-px ${meta.cell}`}>
+        className={`${classi} min-h-0 min-w-0 overflow-hidden rounded-xl border px-1.5 py-1 text-left flex flex-col gap-px ${meta.cell}`}>
         <span className="shrink-0 flex items-baseline gap-1">
-          <span className="num text-[15px] text-marca leading-tight">{numero(u)}</span>
-          <span className={`ml-auto text-[9px] font-extrabold uppercase px-1 rounded ${meta.pill}`}>{meta.label}</span>
+          <span className="num text-[19px] text-marca leading-tight">{numero(u)}</span>
+          {stato && <span className={`ml-auto text-[9px] font-extrabold uppercase px-1 rounded ${meta.pill}`}>{stato}</span>}
         </span>
-        <span className={`shrink-0 text-[11.5px] font-bold truncate ${b ? 'text-ink' : 'text-stone-500'}`}>
-          {b ? cognome(b.guestName) : via ? cognome(via.guestName) : `${u.postiLetto} posti`}
-        </span>
-        <span className="shrink-0 text-[10px] text-stone-500 truncate">{b ? `fino al ${giorno(b.checkOut)}` : via ? 'parte oggi' : ''}</span>
-        <span className="flex-1" />
+        {(b || via) && <span className="shrink-0 text-[11.5px] font-bold truncate text-ink">{nomeB}</span>}
+        {b && <span className="shrink-0 text-[10px] t-mu text-stone-500 truncate">{giorno(b.checkIn)} → {giorno(b.checkOut)}</span>}
+        {!b && via && <span className="shrink-0 text-[10px] t-mu text-stone-500 truncate">parte oggi</span>}
         {e && <span className={`shrink-0 self-start max-w-full truncate text-[9.5px] font-bold px-1 rounded ${TONI[e.tono]}`}>{e.breve}</span>}
+        <span className="flex-1" />
+        {prossimo && <span className="shrink-0 text-[9.5px] t-mu text-stone-500 truncate">Poi <b className="text-ink">{cognomeNome(prossimo.guestName).split(' ')[0]}</b> {giorno(prossimo.checkIn)}</span>}
       </button>
     )
   }
 
   return (
     <button onClick={onClick} aria-label={`${u.label}: ${meta.label}${b ? ', ' + b.guestName : ''}`}
-      className={`min-h-0 min-w-0 overflow-hidden rounded-2xl border px-3 py-2 text-left flex flex-col gap-0.5 hover:shadow-md hover:-translate-y-px transition ${meta.cell}`}>
+      className={`${classi} min-h-0 min-w-0 overflow-hidden rounded-2xl border px-3 py-2 text-left flex flex-col gap-0.5 hover:shadow-md hover:-translate-y-px transition ${meta.cell}`}>
       <span className="shrink-0 flex items-center gap-1.5">
-        <span className="num text-[19px] text-marca leading-tight">{numero(u)}</span>
-        <span className={`ml-auto text-[11px] font-bold px-2 py-0.5 rounded-full whitespace-nowrap ${meta.pill}`}>{meta.label}</span>
+        <span className="num text-[24px] text-marca leading-tight">{numero(u)}</span>
+        {stato && <span className={`ml-auto text-[11px] font-bold px-2 py-0.5 rounded-full whitespace-nowrap ${meta.pill}`}>{stato}</span>}
       </span>
-      {via && b && <span className="shrink-0 text-xs text-stone-500 truncate" title={`Parte oggi: ${via.guestName}`}>Parte: {via.guestName}</span>}
-      <span className={`shrink-0 text-sm font-bold truncate ${b || via ? 'text-ink' : 'text-stone-500'}`} title={b?.guestName ?? via?.guestName}>
-        {b ? b.guestName : via ? via.guestName : 'Nessun ospite'}
-      </span>
-      <span className="shrink-0 text-xs text-stone-500 truncate">{sotto}</span>
-      <span className="flex-1 min-h-0" />
+      {via && b && <span className="shrink-0 text-xs t-mu text-stone-500 truncate">Parte: {cognomeNome(via.guestName)}</span>}
+      {(b || via) && <span className="shrink-0 text-sm font-bold truncate text-ink" title={b?.guestName ?? via?.guestName}>{nomeB}</span>}
+      {b && <span className="shrink-0 text-xs t-mu text-stone-500 truncate">Arrivo {b.checkIn === day ? 'oggi' : giorno(b.checkIn)} · fino al {giorno(b.checkOut)}</span>}
+      {!b && via && <span className="shrink-0 text-xs t-mu text-stone-500 truncate">Parte oggi</span>}
       {etichette.length > 0 && (
-        <span className="shrink-0 flex flex-wrap gap-1 overflow-hidden max-h-[2.6rem]">
+        <span className="shrink-0 flex flex-wrap gap-1 overflow-hidden max-h-[2.6rem] mt-0.5">
           {etichette.map((e) => (
             <span key={e.testo} className={`text-[11px] font-bold px-1.5 py-px rounded-full whitespace-nowrap ${TONI[e.tono]}`}>{e.testo}</span>
           ))}
+        </span>
+      )}
+      <span className="flex-1 min-h-0" />
+      {prossimo && (
+        <span className="shrink-0 border-t border-sabbia pt-1 text-[11.5px] leading-tight t-mu text-stone-500 min-w-0">
+          <span className="block truncate">Prossimo: <b className="text-ink">{proxTesto}</b></span>
+          <span className="block truncate">{proxDate}</span>
         </span>
       )}
     </button>
