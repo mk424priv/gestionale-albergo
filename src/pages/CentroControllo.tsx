@@ -302,7 +302,7 @@ type TonoRiga = 'c' | 'a' | 'ok' | 'n'
 const PUNTO: Record<TonoRiga, string> = { c: 'bg-[#ef5a2a]', a: 'bg-ambra', ok: 'bg-[#2f9e62]', n: 'bg-stone-300' }
 function Righe({ righe, mini }: { righe: { tono: TonoRiga; testo: string; valore: string }[]; mini?: boolean }) {
   return (
-    <span className="block w-full">
+    <span className={`block w-full ${mini ? 'cc-righe-mini' : ''}`}>
       {righe.map((r, i) => (
         <span key={i} className={`flex items-center leading-tight ${mini ? 'gap-1.5 py-[1px] text-[10px]' : 'cc-riga gap-2 py-[5px] text-[11.8px]'}`}>
           <i className={`${mini ? 'w-[5px] h-[5px]' : 'w-[7px] h-[7px]'} rounded-full shrink-0 ${PUNTO[r.tono]}`} aria-hidden />
@@ -361,7 +361,7 @@ function Mini({ m, largo, onClick, children }: { m: Modulo; largo?: boolean; onC
       <span className="shrink-0 text-[10px] min-[385px]:text-[10.5px] font-extrabold text-marca truncate leading-tight tracking-[-0.01em]">
         {nome}{largo && !spento && <span className="font-semibold text-stone-500"> · {m.sotto}</span>}
       </span>
-      <span className="mt-auto min-w-0 min-h-0 overflow-hidden flex flex-col gap-0.5 [@media(max-height:780px)]:hidden">
+      <span className="cc-mini-dett mt-auto min-w-0 min-h-0 overflow-hidden flex flex-col gap-0.5">
         {!spento && children}
         {!(largo && children) && <span className="text-[9.5px] text-stone-500 truncate leading-tight">{stato || sotto}</span>}
       </span>
@@ -393,7 +393,7 @@ function HubMini({ feed, today, onNotifica, onTutte }: { feed: Notifica[]; today
   const mese = fromISO(today).toLocaleDateString('it-IT', { month: 'short' }).replace('.', '')
   const giorno = fromISO(today).toLocaleDateString('it-IT', { weekday: 'short', day: 'numeric', month: 'short' })
   return (
-    <section aria-label="Situazione di oggi" className="cc-hub shrink-0 !rounded-[20px] px-2.5 pt-2.5 pb-2">
+    <section aria-label="Situazione di oggi" className="cc-hub cc-hubmini shrink-0 !rounded-[20px] px-2.5 pt-2.5 pb-2">
       <header className="flex items-center gap-2 mb-2 px-0.5">
         <h1 className="text-base leading-tight text-white">Centro di controllo</h1>
         <span className="cc-tenue text-[11px] truncate">{giorno}</span>
