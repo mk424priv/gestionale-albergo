@@ -350,3 +350,11 @@ h1, h2, .font-display {
 :root[data-theme='dark'] .camera.arrivo { border-left-color: #2f9e62; }
 :root[data-theme='dark'] .camera.partenza { border-left-color: #e9a23b; }
 :root[data-theme='dark'] .camera.cambio { border-left-color: #9a73d6; }
+
+/* Telefoni molto bassi: se il riquadro non basta, via le barrette e resta il testo, mai scritte tagliate a metà. */
+.cc-mini { container-type: size; }
+@container (max-height: 54px) {
+  .cc-mini-dett > :not(:last-child), .cc-mini-dett .cc-righe-mini { display: none; }
+  .cc-mini .cc-ic { width: 17px; height: 17px; }
+  .cc-mini .cc-num { font-size: 13px !important; }
+}

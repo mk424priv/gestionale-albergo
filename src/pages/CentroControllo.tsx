@@ -304,9 +304,9 @@ type TonoRiga = 'c' | 'a' | 'ok' | 'n'
 const PUNTO: Record<TonoRiga, string> = { c: 'bg-[#ef5a2a]', a: 'bg-ambra', ok: 'bg-[#2f9e62]', n: 'bg-stone-300' }
 function Righe({ righe, mini }: { righe: { tono: TonoRiga; testo: string; valore: string }[]; mini?: boolean }) {
   return (
-    <span className={`block w-full ${mini ? 'cc-righe-mini' : ''}`}>
+    <span className={mini ? 'block w-full cc-righe-mini' : 'flex flex-col flex-wrap content-start w-full flex-1 min-h-0 overflow-hidden'}>
       {righe.map((r, i) => (
-        <span key={i} className={`flex items-center leading-tight ${mini ? 'gap-1.5 py-[1px] text-[10px]' : 'cc-riga gap-2 py-[5px] text-[11.8px]'}`}>
+        <span key={i} className={`flex items-center leading-tight ${mini ? 'gap-1.5 py-[1px] text-[10px]' : 'cc-riga w-full shrink-0 gap-2 py-[5px] text-[11.8px]'}`}>
           <i className={`${mini ? 'w-[5px] h-[5px]' : 'w-[7px] h-[7px]'} rounded-full shrink-0 ${PUNTO[r.tono]}`} aria-hidden />
           <b className={`${mini ? 'font-semibold' : 'font-bold'} text-ink truncate`}>{r.testo}</b>
           {r.valore && <span className="ml-auto shrink-0 text-stone-500">{r.valore}</span>}
