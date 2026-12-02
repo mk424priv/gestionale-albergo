@@ -25,6 +25,8 @@ export interface Booking {
   ospiti?: Ospite[]
   /** Stato della comunicazione alla Questura. */
   alloggiati?: AlloggiatiInvio
+  /** Quando è stata inserita la prenotazione (ISO): serve al registro delle ultime prenotazioni. */
+  creataIl?: string
   /** Ricevuta emessa per il soggiorno. */
   ricevuta?: { numero: number; anno: number; data: string; totale: number }
 }

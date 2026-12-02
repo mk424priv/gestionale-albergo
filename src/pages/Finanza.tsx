@@ -6,9 +6,14 @@ import { euro, intervallo, percento, statistiche, type Periodo } from '../lib/pe
 import PeriodoBar from '../components/centro/PeriodoBar'
 import DatiPeriodo from '../components/centro/DatiPeriodo'
 import RoomPanel from '../components/centro/RoomPanel'
+import { Receipt, Wallet } from 'lucide-react'
 
-/** Andamento: fatturato, incassi e occupazione del periodo scelto, con i grafici completi. */
-export default function Andamento() {
+/**
+ * Finanza: un solo modulo per incassi e andamento. In alto i numeri del
+ * periodo, poi occupazione e saldi aperti affiancati, poi costi e ricavo
+ * netto (in preparazione) e il dettaglio del periodo.
+ */
+export default function Finanza() {
   const { struttura } = useStruttura()
   const { bookings } = useBookings()
   const units = struttura.units
@@ -37,9 +42,15 @@ export default function Andamento() {
   }, [periodo.vista, da, a, bookings, units])
 
   const unita = camera ? units.find((u) => u.id === camera.unitId) : undefined
+  const oggi = todayISO()
+  const aperti = bookings.filter((b) => (b.prezzo ?? 0) > (b.incassato ?? 0) && b.status !== 'opzione')
+    .sort((x, y) => x.checkIn.localeCompare(y.checkIn))
+  const totAperti = aperti.reduce((t, b) => t + (b.prezzo ?? 0) - (b.incassato ?? 0), 0)
+  const nome = (id: string) => units.find((u) => u.id === id)?.label ?? ''
+  const notti = Math.max(s.notti, 1)
 
   return (
-    <div className="mx-auto w-full max-w-6xl px-3 sm:px-6 py-3 sm:py-4 flex flex-col gap-3">
+    <div className="mx-auto w-full max-w-[1800px] px-3 sm:px-6 py-3 sm:py-4 flex flex-col gap-3">
       <PeriodoBar periodo={periodo} onChange={setPeriodo} />
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2">
         <Numero e="Fatturato" v={euro(s.fatturato)} />
@@ -51,10 +62,54 @@ export default function Andamento() {
       </div>
       {s.senzaPrezzo > 0 && <p className="text-xs text-stone-500">{s.senzaPrezzo} prenotazioni senza prezzo: i totali sono parziali.</p>}
 
-      <section className="rounded-3xl bg-superficie border border-sabbia p-4 sm:p-5">
-        <h2 className="text-lg text-marca">Occupazione {periodo.vista === 'anno' ? 'mese per mese' : 'giorno per giorno'}</h2>
-        <p className="text-xs text-stone-500 mb-3">Percentuale di camere occupate. Passa sul grafico per leggere il valore.</p>
-        <GraficoOccupazione serie={serie} />
+      <div className="grid gap-3 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+        <section className="min-w-0 rounded-3xl bg-superficie border border-sabbia p-4 sm:p-5">
+          <h2 className="text-lg text-marca">Occupazione {periodo.vista === 'anno' ? 'mese per mese' : 'giorno per giorno'}</h2>
+          <p className="text-xs text-stone-500 mb-3">Percentuale di camere occupate. Passa sul grafico per leggere il valore.</p>
+          <GraficoOccupazione serie={serie} />
+        </section>
+        <section className="min-w-0 rounded-3xl bg-superficie border border-sabbia p-4 sm:p-5 flex flex-col">
+          <div className="flex items-start gap-3">
+            <span className="w-10 h-10 shrink-0 rounded-xl bg-notte-50 text-marca flex items-center justify-center"><Wallet size={20} aria-hidden /></span>
+            <div className="min-w-0">
+              <h2 className="text-lg text-marca leading-tight">Da incassare</h2>
+              <p className="text-xs text-stone-500">{aperti.length} {aperti.length === 1 ? 'saldo aperto' : 'saldi aperti'}, dal primo arrivo</p>
+            </div>
+            <span className="ml-auto num text-xl text-(--h-b45309)">{euro(totAperti)}</span>
+          </div>
+          <ul className="mt-3 divide-y divide-sabbia">
+            {aperti.length === 0 && <li className="py-2 text-sm text-stone-500">Nessun saldo aperto.</li>}
+            {aperti.slice(0, 6).map((b) => (
+              <li key={b.id}>
+                <button onClick={() => setCamera({ unitId: b.unitId, giorno: b.checkIn < oggi && oggi < b.checkOut ? oggi : b.checkIn })}
+                  className="w-full py-2 flex items-center gap-3 text-left hover:bg-notte-50 rounded-lg px-1">
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-sm font-bold text-ink truncate">{b.guestName}</span>
+                    <span className="block text-xs text-stone-500 truncate">{nome(b.unitId)} · arrivo {fromISO(b.checkIn).toLocaleDateString('it-IT', { day: 'numeric', month: 'short' })} · incassati {euro(b.incassato ?? 0)} su {euro(b.prezzo ?? 0)}</span>
+                  </span>
+                  <span className="num text-sm text-ink">{euro((b.prezzo ?? 0) - (b.incassato ?? 0))}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      </div>
+
+      <section className="rounded-3xl border border-dashed border-sabbia p-4 sm:p-5 grid gap-3 sm:grid-cols-[auto_1fr] items-start">
+        <span className="w-10 h-10 rounded-xl bg-notte-50 text-marca flex items-center justify-center"><Receipt size={20} aria-hidden /></span>
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-2">
+            <h2 className="text-lg text-marca leading-tight">Costi e ricavo netto per notte</h2>
+            <span className="text-[11px] font-extrabold px-2 py-0.5 rounded-full bg-stone-100 text-stone-600">In preparazione</span>
+          </div>
+          <p className="text-sm text-stone-500 mt-1">Qui entreranno spese fisse e ricorrenti, imposta di soggiorno da versare e commissioni. Il centro di controllo mostrerà il ricavo netto per notte vicino al fatturato.</p>
+          <div className="mt-3 grid grid-cols-2 sm:grid-cols-4 gap-2">
+            <Numero e="Ricavo lordo per notte" v={euro(s.fatturato / notti)} />
+            <Numero e="Costi fissi" v="da inserire" />
+            <Numero e="Imposta da versare" v="dal modulo Imposta" />
+            <Numero e="Ricavo netto per notte" v="dopo i costi" />
+          </div>
+        </div>
       </section>
 
       <DatiPeriodo periodo={periodo} stat={s} units={units} bookings={bookings} onPeriodo={setPeriodo}

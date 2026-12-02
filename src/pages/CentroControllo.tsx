@@ -1,8 +1,8 @@
 import { useMemo, useState, type ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
-  BedDouble, Bot, CalendarDays, ChartLine, ClipboardCheck, FileText, Landmark, Package, Settings,
-  Sparkles, UserRound, UtensilsCrossed, Wallet, BarChart3, GanttChart, Tags, Receipt, Plus, Bell, type LucideIcon,
+  BedDouble, Bot, ClipboardCheck, Landmark, Package, Settings,
+  Sparkles, UserRound, UtensilsCrossed, Wallet, BarChart3, Tags, Receipt, Bell, ArrowRight, type LucideIcon,
 } from 'lucide-react'
 import { useStruttura, type Struttura } from '../store/struttura'
 import { useBookings } from '../store/bookings'
@@ -18,32 +18,33 @@ import { useMedia } from '../lib/useMedia'
 import Cruscotto, { type Quale } from '../components/centro/Cruscotto'
 import RoomPanel from '../components/centro/RoomPanel'
 import Pannello from '../components/centro/Pannello'
-import NuovaPrenotazione from '../components/NuovaPrenotazione'
+import LogPrenotazioni from '../components/LogPrenotazioni'
 import { occupazioneDel, prezzoSuggerito, statoPulizie, TARIFFE_PREDEFINITE } from '../lib/gestione'
 
 const ICONE: Record<IdModulo, LucideIcon> = {
-  camere: BedDouble, prenotazioni: CalendarDays, ospiti: UserRound, questura: FileText,
-  adempimenti: ClipboardCheck, imposta: Landmark, istat: BarChart3, incassi: Wallet, pulizie: Sparkles,
-  ristorante: UtensilsCrossed, magazzino: Package, andamento: ChartLine, impostazioni: Settings, agente: Bot,
-  planning: GanttChart, tariffe: Tags, ricevute: Receipt,
+  camere: BedDouble, ospiti: UserRound,
+  adempimenti: ClipboardCheck, imposta: Landmark, istat: BarChart3, finanza: Wallet, pulizie: Sparkles,
+  ristorante: UtensilsCrossed, magazzino: Package, impostazioni: Settings, agente: Bot,
+  tariffe: Tags, ricevute: Receipt,
 }
 
-// Cornice intorno al pannello, angoli compresi: 6 sopra (il primo è "Nuova
-// prenotazione"), 3 a destra, 6 sotto, 3 a sinistra.
-const SOPRA: IdModulo[] = ['camere', 'planning', 'prenotazioni', 'incassi', 'pulizie']
-const DESTRA: IdModulo[] = ['andamento', 'ricevute', 'tariffe']
-const SOTTO: IdModulo[] = ['istat', 'ospiti', 'ristorante', 'magazzino', 'agente', 'impostazioni']
-const SINISTRA: IdModulo[] = ['questura', 'adempimenti', 'imposta']
+// Cornice 4-3-4-3 intorno al pannello: un solo accesso per ogni funzione.
+// Planning e prenotazioni stanno dentro Camere; incassi e andamento dentro Finanza.
+// Camere e Finanza non hanno un riquadro: si aprono dai numeri del pannello centrale.
+const SOPRA: IdModulo[] = ['pulizie', 'ospiti', 'ricevute', 'tariffe']
+const DESTRA: IdModulo[] = ['istat', 'impostazioni']
+const SOTTO: IdModulo[] = ['ristorante', 'magazzino', 'agente']
+const SINISTRA: IdModulo[] = ['adempimenti', 'imposta']
 
-// Telefono: tutti i moduli in una griglia 4 x 5 senza scorrere; i larghi occupano due colonne.
-const TELEFONO: IdModulo[] = ['camere', 'planning', 'prenotazioni', 'questura', 'pulizie', 'incassi', 'adempimenti', 'imposta', 'istat',
-  'ricevute', 'andamento', 'tariffe', 'ospiti', 'ristorante', 'magazzino', 'agente', 'impostazioni']
-const LARGHI: IdModulo[] = ['camere', 'questura', 'andamento']
+// Telefono: gli altri moduli in una griglia 4 x 3 senza scorrere.
+const TELEFONO: IdModulo[] = ['adempimenti', 'pulizie', 'imposta', 'istat',
+  'ricevute', 'tariffe', 'ospiti', 'ristorante', 'magazzino', 'agente', 'impostazioni']
+const LARGHI: IdModulo[] = ['adempimenti']
 const NOME_BREVE: Partial<Record<IdModulo, string>> = { imposta: 'Imposta' }
 // Sul telefono il dettaglio sotto il nome deve stare in una riga.
 const SOTTO_BREVE: Partial<Record<IdModulo, string>> = {
-  planning: 'prossimi 7 giorni', prenotazioni: 'in 7 giorni', pulizie: 'da pulire', istat: 'questo mese', tariffe: 'suggerite',
-  ospiti: 'in casa', adempimenti: 'P. IVA, CIN', questura: 'da inviare', camere: 'occupate', ricevute: 'da emettere',
+  pulizie: 'da pulire', istat: 'questo mese', tariffe: 'suggerite',
+  ospiti: 'in casa',  camere: 'occupate', ricevute: 'da emettere',
 }
 
 // Moduli senza una pagina propria: aprono un pannello di dettaglio.
@@ -60,8 +61,6 @@ const DESCRIZIONE: Partial<Record<IdModulo, { breve: string; punti: string[]; lu
     lunga: 'Un assistente che controlla tutto il gestionale, ti avvisa delle scadenze e risponde o telefona per la struttura. Dirà sempre agli ospiti che è un sistema automatico, come chiede la legge europea sull’intelligenza artificiale.' },
 }
 
-const GIORNI = ['D', 'L', 'M', 'M', 'G', 'V', 'S']
-const giornoBreve = (iso: string) => GIORNI[fromISO(iso).getDay()]
 
 /**
  * Centro di controllo: un pannello centrale fisso con i numeri del giorno e
@@ -77,7 +76,6 @@ export default function CentroControllo() {
   const [pannello, setPannello] = useState<Quale | null>(null)
   const [info, setInfo] = useState<Modulo | null>(null)
   const [camera, setCamera] = useState<{ unitId: string; giorno: string } | null>(null)
-  const [nuova, setNuova] = useState(false)
   const [tutte, setTutte] = useState(false)
 
   const copia = ultimaCopia()
@@ -99,11 +97,12 @@ export default function CentroControllo() {
     if (q) setPannello(q)
   }
 
-  const hub = <Hub moduli={moduli} feed={feed} today={today} onNotifica={apriNotifica} due={cornice} />
+  const apriPrenotazione = (b: Booking) => setCamera({ unitId: b.unitId, giorno: b.checkIn < today && today < b.checkOut ? today : b.checkIn })
+  const hub = <Hub moduli={moduli} feed={feed} today={today} onNotifica={apriNotifica} onPrenotazione={apriPrenotazione} />
   const unitaCamera = camera ? struttura.units.find((u) => u.id === camera.unitId) : undefined
   const posto = (id: IdModulo, col: number, row: number, verticale?: boolean) => (
     <div key={id} className="min-h-0 min-w-0" style={{ gridColumn: col, gridRow: row }}>
-      <Tile m={byId(id)} verticale={verticale} onClick={() => apriModulo(byId(id))}>{contenuti[id]}</Tile>
+      <Tile m={byId(id)} verticale={verticale} onClick={() => apriModulo(byId(id))}>{verticale ? contenuti[id] : contenuti.piccoli[id]}</Tile>
     </div>
   )
 
@@ -111,23 +110,23 @@ export default function CentroControllo() {
     <div className="cc-sfondo h-full w-full">
       <div className="h-full w-full mx-auto max-w-[1800px] px-2.5 sm:px-5 py-2 sm:py-3.5 overflow-hidden">
         {cornice ? (
-          <div className="h-full w-full grid gap-3 grid-cols-[minmax(13rem,15rem)_repeat(4,minmax(0,1fr))_minmax(13rem,15rem)] grid-rows-[5.4rem_repeat(3,minmax(0,1fr))_5.4rem]">
-            <div className="min-h-0 min-w-0" style={{ gridColumn: 1, gridRow: 1 }}>
-              <button onClick={() => setNuova(true)} className="cc-nuova w-full h-full flex items-center gap-3 px-3.5 py-2 text-left">
-                <span className="w-10 h-10 shrink-0 rounded-xl bg-white/25 flex items-center justify-center"><Plus size={22} strokeWidth={2.4} aria-hidden /></span>
-                <span className="min-w-0"><span className="block text-[14px] font-extrabold leading-tight">Nuova prenotazione</span><span className="block text-[11.5px] opacity-80 truncate">camera, date e prezzo</span></span>
-              </button>
-            </div>
+          <div className="h-full w-full grid gap-3 grid-cols-[minmax(13rem,15rem)_repeat(4,minmax(0,1fr))_minmax(13rem,15rem)] grid-rows-[5.6rem_minmax(0,1fr)_5.6rem]">
             {SOPRA.map((id, i) => posto(id, i + 2, 1))}
-            {DESTRA.map((id, i) => posto(id, 6, i + 2, true))}
-            {SOTTO.map((id, i) => posto(id, i + 1, 5))}
-            {SINISTRA.map((id, i) => posto(id, 1, i + 2, true))}
-            <div className="col-start-2 col-end-6 row-start-2 row-end-5 min-h-0">{hub}</div>
+            <div className="min-h-0 min-w-0 grid gap-3" style={{ gridColumn: '2 / 6', gridRow: 3, gridTemplateColumns: `repeat(${SOTTO.length}, minmax(0,1fr))` }}>
+              {SOTTO.map((id) => <Tile key={id} m={byId(id)} onClick={() => apriModulo(byId(id))}>{contenuti.piccoli[id]}</Tile>)}
+            </div>
+            <div className="min-h-0 min-w-0 grid grid-rows-2 gap-3" style={{ gridColumn: 1, gridRow: '1 / 4' }}>
+              {SINISTRA.map((id) => <Tile key={id} m={byId(id)} verticale onClick={() => apriModulo(byId(id))}>{contenuti[id]}</Tile>)}
+            </div>
+            <div className="min-h-0 min-w-0 grid grid-rows-2 gap-3" style={{ gridColumn: 6, gridRow: '1 / 4' }}>
+              {DESTRA.map((id) => <Tile key={id} m={byId(id)} verticale onClick={() => apriModulo(byId(id))}>{contenuti[id]}</Tile>)}
+            </div>
+            <div className="col-start-2 col-end-6 row-start-2 row-end-3 min-h-0">{hub}</div>
           </div>
         ) : (
           <div className="h-full flex flex-col gap-2">
-            <HubMini feed={feed} today={today} onNotifica={apriNotifica} onTutte={() => setTutte(true)} />
-            <nav aria-label="Moduli" className="flex-1 min-h-0 grid grid-flow-row-dense grid-cols-4 grid-rows-5 sm:grid-cols-5 sm:grid-rows-4 gap-1.5 sm:gap-2 pt-1.5">
+            <HubMini feed={feed} today={today} onNotifica={apriNotifica} onTutte={() => setTutte(true)} onPrenotazione={apriPrenotazione} />
+            <nav aria-label="Moduli" className="flex-1 min-h-0 grid grid-flow-row-dense grid-cols-4 grid-rows-3 sm:grid-cols-6 sm:grid-rows-2 gap-1.5 sm:gap-2 pt-1.5">
               {TELEFONO.map((id) => (
                 <Mini key={id} m={byId(id)} largo={LARGHI.includes(id)} onClick={() => apriModulo(byId(id))}>{contenuti.piccoli[id]}</Mini>
               ))}
@@ -140,7 +139,6 @@ export default function CentroControllo() {
         ristorante={struttura.moduli.ristorante} soloPannelli aperto={pannello} onAperto={setPannello}
         onSelect={(u, g) => setCamera({ unitId: u.id, giorno: g ?? today })} />
 
-      {nuova && <NuovaPrenotazione defaultDate={today} onClose={() => setNuova(false)} />}
       {tutte && (
         <Pannello icona={Bell} titolo="Notifiche" sotto={`${feed.length} in tutto, dalla più urgente`} onClose={() => setTutte(false)}>
           <ul className="space-y-2">
@@ -197,7 +195,7 @@ function useContenuti(struttura: Struttura, bs: Booking[], oggi: string, tabelle
       voce(!!struttura.cin, 'Codice CIN', struttura.cin ? 'ok' : 'manca'),
       voce(tabelle, 'Tabelle Alloggiati', tabelle ? 'ok' : 'mancano'),
       voce(!!struttura.comune, 'Comune', struttura.comune ? 'ok' : 'manca'),
-    ].sort((x, y) => Number(x.ok) - Number(y.ok)).slice(0, 3)
+    ].sort((x, y) => Number(x.ok) - Number(y.ok))
     const fatt = passati.map((g) => statistiche(bs, units, g, addDays(g, 1)).fatturato)
     const stati = units.map((u) => roomDay(bs, u.id, oggi).status)
     const cfg = struttura.imposta
@@ -209,12 +207,9 @@ function useContenuti(struttura: Struttura, bs: Booking[], oggi: string, tabelle
     )
     const piccoli: Partial<Record<IdModulo, ReactNode>> = {
       camere: striscia,
-      planning: <Barre valori={settimana.map(occ)} oggi={0} compatte />,
-      prenotazioni: <Barre valori={settimana.map((g) => bs.filter((b) => b.checkIn === g).length)} oggi={0} compatte />,
-      incassi: <Progresso v={dovuto ? preso / dovuto : 1} />,
+      finanza: <Barre valori={fatt} oggi={6} compatte />,
       pulizie: <Progresso v={libere.length ? pronte / libere.length : 1} ambra />,
-      andamento: <Barre valori={fatt} oggi={6} compatte />,
-      questura: schedine.length
+      adempimenti: schedine.length
         ? <Righe mini righe={schedine.slice(0, 2).map((b) => ({ tono: b.checkIn === ieri ? 'c' : 'a', testo: `${b.guestName} · ${nome(b.unitId)}`, valore: b.checkIn === ieri ? 'ieri' : 'oggi' }))} />
         : undefined,
     }
@@ -226,10 +221,13 @@ function useContenuti(struttura: Struttura, bs: Booking[], oggi: string, tabelle
           {stati.map((s, i) => <i key={i} className={`h-2.5 rounded-[3px] ${s === 'libera' ? 'bg-stone-200' : ROOM_STATUS_META[s].dot}`} />)}
         </span>
       ),
-      prenotazioni: <Barre valori={settimana.map((g) => bs.filter((b) => b.checkIn === g).length)} oggi={0} compatte />,
-      incassi: <Progresso v={dovuto ? preso / dovuto : 1} />,
+      finanza: (
+        <span className="flex items-center gap-3 w-full">
+          <span className="flex-1 min-w-0"><Barre valori={fatt} oggi={6} compatte /></span>
+          <span className="w-[38%] shrink-0"><Progresso v={dovuto ? preso / dovuto : 1} /></span>
+        </span>
+      ),
       pulizie: <Progresso v={libere.length ? pronte / libere.length : 1} ambra />,
-      planning: <Barre valori={settimana.map(occ)} oggi={0} compatte />,
       ricevute: senzaRicevuta.length
         ? <Righe righe={senzaRicevuta.slice(0, 3).map((b) => ({ tono: 'a', testo: b.guestName, valore: euro(b.prezzo ?? 0) }))} />
         : <Righe righe={[{ tono: 'ok', testo: 'Tutte emesse', valore: '' }]} />,
@@ -238,14 +236,15 @@ function useContenuti(struttura: Struttura, bs: Booking[], oggi: string, tabelle
         { tono: 'n', testo: 'Camera venerdì', valore: euro(prezzoSuggerito(t, 'camera', venerdi, occ(venerdi)).prezzo) },
         { tono: 'n', testo: 'Appartamento stanotte', valore: euro(prezzoSuggerito(t, 'appartamento', oggi, occ(oggi)).prezzo) },
       ]} />,
-      questura: schedine.length
-        ? <Righe righe={schedine.slice(0, 3).map((b) => ({ tono: b.checkIn === ieri ? 'c' : 'a', testo: `${b.guestName} · ${nome(b.unitId)}`, valore: b.checkIn === ieri ? 'ieri' : 'oggi' }))} />
-        : <Righe righe={[{ tono: 'ok', testo: 'Tutto comunicato', valore: '' }]} />,
-      adempimenti: <Righe righe={adempimenti.map((v) => ({ tono: v.ok ? 'ok' : 'a', testo: v.testo, valore: v.stato }))} />,
+      adempimenti: <Righe righe={[
+        ...(schedine.length
+          ? schedine.slice(0, 3).map((b): { tono: TonoRiga; testo: string; valore: string } => ({ tono: b.checkIn === ieri ? 'c' : 'a', testo: `${b.guestName} · ${nome(b.unitId)}`, valore: b.checkIn === ieri ? 'ieri' : 'oggi' }))
+          : [{ tono: 'ok' as TonoRiga, testo: 'Schedine Questura', valore: 'comunicate' }]),
+        ...adempimenti.map((v) => ({ tono: (v.ok ? 'ok' : 'a') as TonoRiga, testo: v.testo, valore: v.stato })),
+      ].slice(0, 5)} />,
       imposta: cfg?.attiva
         ? <Righe righe={[{ tono: 'n', testo: `${euro(cfg.tariffa)} a persona per notte`, valore: '' }, { tono: 'n', testo: cfg.maxNotti ? `fino a ${cfg.maxNotti} notti` : 'senza limite di notti', valore: '' }]} />
         : <Righe righe={[{ tono: 'a', testo: 'Tariffa del Comune', valore: 'manca' }, { tono: 'n', testo: 'Esenzioni e notti massime', valore: '' }]} />,
-      andamento: <Barre valori={fatt} etichette={passati.map(giornoBreve)} oggi={6} />,
     }
   }, [struttura, bs, oggi, tabelle])
 }
@@ -277,7 +276,7 @@ function Tile({ m, verticale, onClick, children }: { m: Modulo; verticale?: bool
         {m.valore && !spento
           ? <span className="flex items-baseline gap-2 min-w-0 w-full"><span className="cc-num text-[28px] text-ink shrink-0">{m.valore}</span><span className="text-[11.5px] text-stone-500 truncate">{m.sotto}</span></span>
           : <span className="text-[11.5px] leading-snug text-stone-500">{sotto}</span>}
-        <span className={`flex-1 min-h-0 w-full flex flex-col overflow-hidden ${m.id === 'andamento' ? 'justify-end' : 'justify-start pt-0.5'}`}>{children}</span>
+        <span className={`flex-1 min-h-0 w-full flex flex-col overflow-hidden justify-start pt-0.5`}>{children}</span>
         {badge}
       </button>
     )
@@ -370,9 +369,10 @@ function Mini({ m, largo, onClick, children }: { m: Modulo; largo?: boolean; onC
 }
 
 /** Pannello compatto del telefono: 4 numeri, le 2 notifiche più urgenti e "Vedi tutte". */
-function HubMini({ feed, today, onNotifica, onTutte }: { feed: Notifica[]; today: string; onNotifica: (n: Notifica) => void; onTutte: () => void }) {
+function HubMini({ feed, today, onNotifica, onTutte, onPrenotazione }: { feed: Notifica[]; today: string; onNotifica: (n: Notifica) => void; onTutte: () => void; onPrenotazione: (b: Booking) => void }) {
   const { struttura } = useStruttura()
   const { bookings } = useBookings()
+  const [scheda, setScheda] = useState<'notifiche' | 'prenotazioni'>('notifiche')
   const units = struttura.units
   const d = useMemo(() => {
     const { da, a } = intervallo({ vista: 'mese', ref: today })
@@ -390,7 +390,7 @@ function HubMini({ feed, today, onNotifica, onTutte }: { feed: Notifica[]; today
     }
   }, [bookings, units, today])
   const nUrgenti = urgenti(feed)
-  const mese = fromISO(today).toLocaleDateString('it-IT', { month: 'short' }).replace('.', '')
+  const meseLungo = fromISO(today).toLocaleDateString('it-IT', { month: 'long' })
   const giorno = fromISO(today).toLocaleDateString('it-IT', { weekday: 'short', day: 'numeric', month: 'short' })
   return (
     <section aria-label="Situazione di oggi" className="cc-hub cc-hubmini shrink-0 !rounded-[20px] px-2.5 pt-2.5 pb-2">
@@ -401,21 +401,31 @@ function HubMini({ feed, today, onNotifica, onTutte }: { feed: Notifica[]; today
           {nUrgenti > 0 ? `${nUrgenti} da fare` : 'Tutto in regola'}
         </span>
       </header>
-      <div className="cc-kpi rounded-2xl grid grid-cols-[1.15fr_1fr_1fr_1fr]">
-        <KpiMini e="Occupazione">
+      <div className="grid grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] gap-1.5">
+        <KpiMini e="Camere oggi" vai="Camere" to="/camere">
           <span className="flex items-center gap-1.5"><AnelloMini v={d.occ} /><span className="cc-num text-[21px] text-white">{d.presenti}<em className="not-italic text-[13px]">/{units.length}</em></span></span>
+          <span className="cc-tenue text-[10px]">arrivi {d.arrivi} · partenze {d.partenze}</span>
         </KpiMini>
-        <KpiMini e="Arrivi · part." x={`domani ${d.arriviDomani} ${d.arriviDomani === 1 ? 'arrivo' : 'arrivi'}`}>
-          <span className="cc-num text-[21px] text-white">{d.arrivi} · {d.partenze}</span>
-        </KpiMini>
-        <KpiMini e={`Fatturato ${mese}`} x={`incassati ${euro(d.mese.incassato)}`}>
-          <span className="cc-num text-[21px] text-white">{euro(d.mese.fatturato)}</span>
-        </KpiMini>
-        <KpiMini e="Da incassare" x={`${d.aperti} ${d.aperti === 1 ? 'saldo aperto' : 'saldi aperti'}`}>
-          <span className={`cc-num text-[21px] ${d.saldi > 0 ? 'text-[#f3c27a]' : 'text-white'}`}>{euro(d.saldi)}</span>
+        <KpiMini e={`Mese di ${meseLungo}`} vai="Finanza" to="/finanza">
+          <span className="flex justify-between text-[10.5px]"><span className="cc-tenue">Fatturato</span><b className="text-white font-bold">{euro(d.mese.fatturato)}</b></span>
+          <span className="flex justify-between text-[10.5px]"><span className="cc-tenue">Incassato</span><b className="text-white font-bold">{euro(d.mese.incassato)}</b></span>
+          <span className="flex justify-between text-[10.5px]"><span className="cc-tenue">Da incassare</span><b className="text-[#f3c27a] font-bold">{euro(Math.max(d.mese.fatturato - d.mese.incassato, 0))}</b></span>
         </KpiMini>
       </div>
-      <ul className="mt-2 space-y-1.5">
+      <div className="mt-2 flex items-center gap-1 rounded-full bg-white/[.06] p-0.5" role="tablist" aria-label="Elenco da mostrare">
+        {(['notifiche', 'prenotazioni'] as const).map((k) => (
+          <button key={k} role="tab" aria-selected={scheda === k} onClick={() => setScheda(k)}
+            className={`flex-1 h-7 rounded-full text-[11.5px] font-bold ${scheda === k ? 'bg-white/[.14] text-white' : 'cc-tenue'}`}>
+            {k === 'notifiche' ? `Notifiche · ${feed.length}` : 'Ultime prenotazioni'}
+          </button>
+        ))}
+      </div>
+      {scheda === 'prenotazioni' ? (
+        <div className="mt-1.5">
+          <LogPrenotazioni bookings={bookings} units={units} n={2} scuro compatto onApri={onPrenotazione} />
+        </div>
+      ) : (<>
+      <ul className="mt-1.5 space-y-1.5">
         {feed.length === 0 && <li className="cc-tenue text-sm px-1">Nessuna notifica: tutto in regola.</li>}
         {feed.slice(0, 2).map((x, i) => (
           <li key={x.id} className={i === 1 ? '[@media(max-height:700px)]:hidden' : ''}>
@@ -433,17 +443,20 @@ function HubMini({ feed, today, onNotifica, onTutte }: { feed: Notifica[]; today
           Tutte le notifiche <span className="text-[#f3c27a]">{feed.length} · Vedi tutte</span>
         </button>
       )}
+      </>)}
     </section>
   )
 }
 
-function KpiMini({ e, x, children }: { e: string; x?: string; children: ReactNode }) {
+function KpiMini({ e, x, vai, to, children }: { e: string; x?: string; vai: string; to: string; children: ReactNode }) {
+  const navigate = useNavigate()
   return (
-    <div className="min-w-0 px-2 py-1.5 flex flex-col">
+    <button onClick={() => navigate(to)} aria-label={`${e}: apri ${vai}`} className="cc-kpi text-left min-w-0 px-2.5 py-1.5 flex flex-col gap-0.5 rounded-xl active:brightness-125">
       <span className="cc-tenue text-[9.5px] font-bold truncate">{e}</span>
       {children}
       {x && <span className="cc-tenue text-[9.5px] truncate [@media(max-height:700px)]:hidden">{x}</span>}
-    </div>
+      <span className="mt-0.5 inline-flex items-center gap-0.5 text-[10px] font-extrabold text-[#f3c27a]">{vai} <ArrowRight size={11} aria-hidden /></span>
+    </button>
   )
 }
 
@@ -467,7 +480,7 @@ const TONO_PUNTO: Record<Notifica['tono'], string> = {
 }
 const TONO_NOME: Record<Notifica['tono'], string> = { critico: 'Urgente', attenzione: 'Da fare', info: 'Informazione', ok: 'In regola' }
 
-function Hub({ moduli, feed, today, onNotifica, due }: { moduli: Modulo[]; feed: Notifica[]; today: string; onNotifica: (n: Notifica) => void; due: boolean }) {
+function Hub({ moduli, feed, today, onNotifica, onPrenotazione }: { moduli: Modulo[]; feed: Notifica[]; today: string; onNotifica: (n: Notifica) => void; onPrenotazione: (b: Booking) => void }) {
   const { struttura } = useStruttura()
   const { bookings } = useBookings()
   const units = struttura.units
@@ -489,6 +502,8 @@ function Hub({ moduli, feed, today, onNotifica, due }: { moduli: Modulo[]; feed:
     const domani = addDays(today, 1)
     return {
       fatt, mese, presenti, saldi, preso, aperti: aperti.length,
+      residuo: Math.max(mese.fatturato - mese.incassato, 0),
+      precedenti: (() => { const p = statistiche(bookings, units, addDays(da, -730), da); return Math.max(p.fatturato - p.incassato, 0) })(),
       media: occ.reduce((s, x) => s + x, 0) / occ.length,
       oggiOcc: statistiche(bookings, units, today, domani).occupazione,
       arrivi: bookings.filter((b) => b.checkIn === today).length,
@@ -502,7 +517,6 @@ function Hub({ moduli, feed, today, onNotifica, due }: { moduli: Modulo[]; feed:
   const giorno = fromISO(today).toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long' })
   const data = giorno.charAt(0).toUpperCase() + giorno.slice(1)
   const nomeMese = fromISO(today).toLocaleDateString('it-IT', { month: 'long' })
-  const n = (x: number, uno: string, molti: string) => `${x} ${x === 1 ? uno : molti}`
 
   return (
     <section aria-label="Situazione di oggi" className="cc-hub h-full flex flex-col">
@@ -520,40 +534,47 @@ function Hub({ moduli, feed, today, onNotifica, due }: { moduli: Modulo[]; feed:
         </span>
       </header>
 
-      <div className="cc-kpi shrink-0 mx-3 sm:mx-5 rounded-2xl grid grid-cols-2 sm:grid-cols-[1.25fr_1fr_1.35fr_1.15fr]">
-        <Kpi etichetta="Occupazione stanotte">
-          <span className="flex items-center gap-3">
+      <div className="shrink-0 mx-3 sm:mx-5 grid grid-cols-1 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)] gap-3">
+        <Kpi etichetta="Camere oggi" vai="Camere" to="/camere">
+          <span className="grid grid-cols-[auto_1fr_auto] items-center gap-x-4">
             <Anello v={d.oggiOcc} />
             <span className="min-w-0">
-              <span className="block cc-num text-[26px] sm:text-[38px] text-white">{d.presenti}<em className="not-italic text-lg font-light">/{units.length}</em></span>
-              <span className="hidden sm:block cc-tenue text-[11px] leading-tight">camere occupate<br />media 14 giorni {percento(d.media)}</span>
+              <span className="block cc-num text-[34px] text-white">{d.presenti}<em className="not-italic text-lg font-light">/{units.length}</em></span>
+              <span className="block cc-tenue text-[11px] leading-tight">camere occupate stanotte<br />media 14 giorni {percento(d.media)}</span>
+            </span>
+            <span className="text-right border-l border-white/10 pl-4">
+              <span className="block cc-tenue text-[11px] font-semibold">Arrivi · partenze</span>
+              <span className="block cc-num text-[34px] text-white">{d.arrivi} · {d.partenze}</span>
+              <span className="block cc-tenue text-[11px]">domani {d.arriviDomani} · {d.partenzeDomani}</span>
             </span>
           </span>
         </Kpi>
-        <Kpi etichetta="Arrivi · partenze oggi">
-          <span className="block cc-num text-[26px] sm:text-[38px] text-white">{d.arrivi} · {d.partenze}</span>
-          <span className="block cc-tenue text-[11px]">domani {n(d.arriviDomani, 'arrivo', 'arrivi')}, {n(d.partenzeDomani, 'partenza', 'partenze')}</span>
-        </Kpi>
-        <Kpi etichetta={`Fatturato di ${nomeMese}`}>
-          <span className="block cc-num text-[26px] sm:text-[38px] text-white">{euro(d.mese.fatturato)}</span>
-          <span className="hidden sm:block"><Area valori={d.fatt} formato={euro} /></span>
-          <span className="block cc-tenue text-[11px]">incassato {euro(d.mese.incassato)}</span>
-        </Kpi>
-        <Kpi etichetta="Da incassare">
-          <span className={`block cc-num text-[26px] sm:text-[38px] ${d.saldi > 0 ? 'text-[#f3c27a]' : 'text-white'}`}>{euro(d.saldi)}</span>
-          <span className="hidden sm:flex gap-1 h-1.5 rounded-full overflow-hidden my-2" aria-hidden>
-            <i className="bg-[#6f9bd6]" style={{ flex: d.preso || 0.0001 }} />
-            <i className="bg-[linear-gradient(90deg,#e9a23b,#f3c27a)]" style={{ flex: d.saldi || 0.0001 }} />
+        <Kpi etichetta={`Mese di ${nomeMese}`} vai="Finanza" to="/finanza">
+          <span className="grid grid-cols-[minmax(0,1fr)_minmax(0,0.9fr)] gap-x-5 items-center">
+            <span className="flex flex-col">
+              <Riga e="Fatturato del mese" v={euro(d.mese.fatturato)} />
+              <Riga e="Già incassato" v={euro(d.mese.incassato)} />
+              <Riga e="Ancora da incassare" v={euro(d.residuo)} ambra={d.residuo > 0} ultima />
+              {d.precedenti > 0 && <span className="cc-tenue text-[11px] pt-1">più {euro(d.precedenti)} da mesi precedenti</span>}
+            </span>
+            <span className="hidden sm:block min-w-0">
+              <Area valori={d.fatt} formato={euro} />
+              <span className="flex gap-1 h-1.5 rounded-full overflow-hidden mt-2" aria-hidden>
+                <i className="bg-[#6f9bd6]" style={{ flex: d.mese.incassato || 0.0001 }} />
+                <i className="bg-[linear-gradient(90deg,#e9a23b,#f3c27a)]" style={{ flex: d.residuo || 0.0001 }} />
+              </span>
+              <span className="flex justify-between cc-tenue text-[10.5px] mt-1"><span>incassato</span><span>da incassare</span></span>
+            </span>
           </span>
-          <span className="block cc-tenue text-[11px]">{n(d.aperti, 'saldo aperto', 'saldi aperti')}</span>
         </Kpi>
       </div>
 
-      <div className="flex-1 min-h-0 flex flex-col px-3 sm:px-5 pt-3 pb-3 sm:pb-4">
+      <div className="flex-1 min-h-0 grid grid-cols-1 md:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] gap-4 px-3 sm:px-5 pt-3 pb-3 sm:pb-4">
+      <div className="min-h-0 flex flex-col">
         <h2 className="shrink-0 px-1 pb-2 font-sans text-[13px] font-extrabold text-white">
           Notifiche <span className="cc-tenue font-semibold text-xs ml-1.5">{feed.length} in tutto, dalla più urgente</span>
         </h2>
-        <ul className={`flex-1 min-h-0 overflow-y-auto grid gap-2 content-start pr-0.5 ${due ? 'grid-cols-2' : 'grid-cols-1 md:grid-cols-2'}`}>
+        <ul className="flex-1 min-h-0 overflow-y-auto grid gap-2 content-start pr-0.5 grid-cols-1">
           {feed.length === 0 && <li className="cc-tenue text-sm px-1">Nessuna notifica: tutto in regola.</li>}
           {feed.map((x) => (
             <li key={x.id} className="min-w-0">
@@ -568,16 +589,42 @@ function Hub({ moduli, feed, today, onNotifica, due }: { moduli: Modulo[]; feed:
           ))}
         </ul>
       </div>
+      <div className="min-h-0 flex flex-col">
+        <h2 className="shrink-0 px-1 pb-2 font-sans text-[13px] font-extrabold text-white">
+          Ultime prenotazioni <span className="cc-tenue font-semibold text-xs ml-1.5">dalla più recente</span>
+        </h2>
+        <div className="flex-1 min-h-0">
+          <LogPrenotazioni bookings={bookings} units={units} n={6} scuro compatto onApri={onPrenotazione} />
+        </div>
+      </div>
+      </div>
     </section>
   )
 }
 
-function Kpi({ etichetta, children }: { etichetta: string; children: ReactNode }) {
+function Riga({ e, v, ambra, ultima }: { e: string; v: string; ambra?: boolean; ultima?: boolean }) {
   return (
-    <div className="min-w-0 px-3 sm:px-4 py-2 sm:py-3 flex flex-col gap-0.5">
-      <span className="cc-tenue text-[11.5px] font-semibold truncate">{etichetta}</span>
+    <span className={`flex items-baseline justify-between gap-3 py-1 ${ultima ? '' : 'border-b border-white/10'}`}>
+      <span className="cc-tenue text-[12px] font-semibold">{e}</span>
+      <span className={`cc-num text-[22px] ${ambra ? 'text-[#f3c27a]' : 'text-white'}`}>{v}</span>
+    </span>
+  )
+}
+
+/** Riquadro del pannello: è anche l'unico accesso al modulo che lo riguarda. */
+function Kpi({ etichetta, vai, to, children }: { etichetta: string; vai: string; to: string; children: ReactNode }) {
+  const navigate = useNavigate()
+  return (
+    <button onClick={() => navigate(to)} aria-label={`${etichetta}: apri ${vai}`}
+      className="cc-kpi group text-left min-w-0 px-4 py-3 flex flex-col gap-1.5 rounded-2xl hover:brightness-125 transition">
+      <span className="flex items-center gap-2 w-full">
+        <span className="cc-tenue text-[11.5px] font-semibold truncate">{etichetta}</span>
+        <span className="ml-auto shrink-0 inline-flex items-center gap-1 text-[11px] font-bold text-[#f3c27a] opacity-70 group-hover:opacity-100">
+          {vai} <ArrowRight size={13} aria-hidden />
+        </span>
+      </span>
       {children}
-    </div>
+    </button>
   )
 }
 

@@ -74,7 +74,7 @@ export function calcolaAvvisi({ bookings, struttura, today, tabellePronte }: Ing
         id: 'saldi', sezione: 'soldi', tono: 'attenzione', icona: 'soldi',
         titolo: `${plurale(saldi.length, 'partenza', 'partenze')} oggi con saldo da incassare`,
         testo: `${saldi.map((b) => b.guestName).slice(0, 3).join(', ')} · ${Math.round(tot)} € in totale`,
-        to: '/albergo/prenotazioni', azione: 'Vedi prenotazioni',
+        to: '/finanza', azione: 'Vedi i saldi',
       })
     }
 
@@ -84,7 +84,7 @@ export function calcolaAvvisi({ bookings, struttura, today, tabellePronte }: Ing
         id: 'da-confermare', sezione: 'albergo', tono: 'info', icona: 'attesa',
         titolo: `${plurale(daConfermare.length, 'prenotazione', 'prenotazioni')} non confermate`,
         testo: 'Opzioni, richieste in attesa o da confermare: libera la camera o chiudi l’accordo.',
-        to: '/albergo/prenotazioni', azione: 'Vedi prenotazioni',
+        to: '/camere?vista=planning', azione: 'Apri il planning',
       })
     }
 
