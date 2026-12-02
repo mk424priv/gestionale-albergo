@@ -2,7 +2,7 @@ import { useMemo, useState, type ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
   BedDouble, Bot, ClipboardCheck, FileText, Landmark, Package, Settings,
-  Sparkles, UserRound, UtensilsCrossed, Wallet, BarChart3, Tags, Receipt, Bell, type LucideIcon,
+  Sparkles, UserRound, UtensilsCrossed, Wallet, BarChart3, Tags, Receipt, Bell, ArrowRight, type LucideIcon,
 } from 'lucide-react'
 import { useStruttura, type Struttura } from '../store/struttura'
 import { useBookings } from '../store/bookings'
@@ -30,15 +30,16 @@ const ICONE: Record<IdModulo, LucideIcon> = {
 
 // Cornice 4-3-4-3 intorno al pannello: un solo accesso per ogni funzione.
 // Planning e prenotazioni stanno dentro Camere; incassi e andamento dentro Finanza.
-const SOPRA: IdModulo[] = ['camere', 'finanza', 'pulizie', 'ospiti']
-const DESTRA: IdModulo[] = ['istat', 'ricevute', 'tariffe']
+// Camere e Finanza non hanno un riquadro: si aprono dai numeri del pannello centrale.
+const SOPRA: IdModulo[] = ['pulizie', 'ospiti', 'ricevute', 'tariffe']
+const DESTRA: IdModulo[] = ['imposta', 'istat']
 const SOTTO: IdModulo[] = ['ristorante', 'magazzino', 'agente', 'impostazioni']
-const SINISTRA: IdModulo[] = ['questura', 'adempimenti', 'imposta']
+const SINISTRA: IdModulo[] = ['questura', 'adempimenti']
 
-// Telefono: tutti i moduli in una griglia 4 x 4 senza scorrere; i larghi occupano due colonne.
-const TELEFONO: IdModulo[] = ['camere', 'finanza', 'questura', 'pulizie', 'adempimenti', 'imposta', 'istat',
+// Telefono: gli altri moduli in una griglia 4 x 3 senza scorrere.
+const TELEFONO: IdModulo[] = ['questura', 'pulizie', 'adempimenti', 'imposta', 'istat',
   'ricevute', 'tariffe', 'ospiti', 'ristorante', 'magazzino', 'agente', 'impostazioni']
-const LARGHI: IdModulo[] = ['camere', 'finanza']
+const LARGHI: IdModulo[] = []
 const NOME_BREVE: Partial<Record<IdModulo, string>> = { imposta: 'Imposta' }
 // Sul telefono il dettaglio sotto il nome deve stare in una riga.
 const SOTTO_BREVE: Partial<Record<IdModulo, string>> = {
@@ -101,7 +102,7 @@ export default function CentroControllo() {
   const unitaCamera = camera ? struttura.units.find((u) => u.id === camera.unitId) : undefined
   const posto = (id: IdModulo, col: number, row: number, verticale?: boolean) => (
     <div key={id} className="min-h-0 min-w-0" style={{ gridColumn: col, gridRow: row }}>
-      <Tile m={byId(id)} verticale={verticale} onClick={() => apriModulo(byId(id))}>{contenuti[id]}</Tile>
+      <Tile m={byId(id)} verticale={verticale} onClick={() => apriModulo(byId(id))}>{verticale ? contenuti[id] : contenuti.piccoli[id]}</Tile>
     </div>
   )
 
@@ -112,10 +113,10 @@ export default function CentroControllo() {
           <div className="h-full w-full grid gap-3 grid-cols-[minmax(13rem,15rem)_repeat(4,minmax(0,1fr))_minmax(13rem,15rem)] grid-rows-[5.6rem_minmax(0,1fr)_5.6rem]">
             {SOPRA.map((id, i) => posto(id, i + 2, 1))}
             {SOTTO.map((id, i) => posto(id, i + 2, 3))}
-            <div className="min-h-0 min-w-0 grid grid-rows-3 gap-3" style={{ gridColumn: 1, gridRow: '1 / 4' }}>
+            <div className="min-h-0 min-w-0 grid grid-rows-2 gap-3" style={{ gridColumn: 1, gridRow: '1 / 4' }}>
               {SINISTRA.map((id) => <Tile key={id} m={byId(id)} verticale onClick={() => apriModulo(byId(id))}>{contenuti[id]}</Tile>)}
             </div>
-            <div className="min-h-0 min-w-0 grid grid-rows-3 gap-3" style={{ gridColumn: 6, gridRow: '1 / 4' }}>
+            <div className="min-h-0 min-w-0 grid grid-rows-2 gap-3" style={{ gridColumn: 6, gridRow: '1 / 4' }}>
               {DESTRA.map((id) => <Tile key={id} m={byId(id)} verticale onClick={() => apriModulo(byId(id))}>{contenuti[id]}</Tile>)}
             </div>
             <div className="col-start-2 col-end-6 row-start-2 row-end-3 min-h-0">{hub}</div>
@@ -123,7 +124,7 @@ export default function CentroControllo() {
         ) : (
           <div className="h-full flex flex-col gap-2">
             <HubMini feed={feed} today={today} onNotifica={apriNotifica} onTutte={() => setTutte(true)} onPrenotazione={apriPrenotazione} />
-            <nav aria-label="Moduli" className="flex-1 min-h-0 grid grid-flow-row-dense grid-cols-4 grid-rows-4 sm:grid-cols-6 sm:grid-rows-3 gap-1.5 sm:gap-2 pt-1.5">
+            <nav aria-label="Moduli" className="flex-1 min-h-0 grid grid-flow-row-dense grid-cols-4 grid-rows-3 sm:grid-cols-6 sm:grid-rows-2 gap-1.5 sm:gap-2 pt-1.5">
               {TELEFONO.map((id) => (
                 <Mini key={id} m={byId(id)} largo={LARGHI.includes(id)} onClick={() => apriModulo(byId(id))}>{contenuti.piccoli[id]}</Mini>
               ))}
@@ -397,16 +398,16 @@ function HubMini({ feed, today, onNotifica, onTutte, onPrenotazione }: { feed: N
         </span>
       </header>
       <div className="cc-kpi rounded-2xl grid grid-cols-[1.15fr_1fr_1fr_1fr]">
-        <KpiMini e="Occupazione">
+        <KpiMini e="Occupazione" vai="Camere" to="/camere">
           <span className="flex items-center gap-1.5"><AnelloMini v={d.occ} /><span className="cc-num text-[21px] text-white">{d.presenti}<em className="not-italic text-[13px]">/{units.length}</em></span></span>
         </KpiMini>
-        <KpiMini e="Arrivi · part." x={`domani ${d.arriviDomani} ${d.arriviDomani === 1 ? 'arrivo' : 'arrivi'}`}>
+        <KpiMini e="Arrivi · part." vai="Planning" to="/camere?vista=planning" x={`domani ${d.arriviDomani} ${d.arriviDomani === 1 ? 'arrivo' : 'arrivi'}`}>
           <span className="cc-num text-[21px] text-white">{d.arrivi} · {d.partenze}</span>
         </KpiMini>
-        <KpiMini e={`Fatturato ${mese}`} x={`incassati ${euro(d.mese.incassato)}`}>
+        <KpiMini e={`Fatturato ${mese}`} vai="Finanza" to="/finanza" x={`incassati ${euro(d.mese.incassato)}`}>
           <span className="cc-num text-[21px] text-white">{euro(d.mese.fatturato)}</span>
         </KpiMini>
-        <KpiMini e="Da incassare" x={`${d.aperti} ${d.aperti === 1 ? 'saldo aperto' : 'saldi aperti'}`}>
+        <KpiMini e="Da incassare" vai="Finanza" to="/finanza" x={`${d.aperti} ${d.aperti === 1 ? 'saldo aperto' : 'saldi aperti'}`}>
           <span className={`cc-num text-[21px] ${d.saldi > 0 ? 'text-[#f3c27a]' : 'text-white'}`}>{euro(d.saldi)}</span>
         </KpiMini>
       </div>
@@ -446,13 +447,15 @@ function HubMini({ feed, today, onNotifica, onTutte, onPrenotazione }: { feed: N
   )
 }
 
-function KpiMini({ e, x, children }: { e: string; x?: string; children: ReactNode }) {
+function KpiMini({ e, x, vai, to, children }: { e: string; x?: string; vai: string; to: string; children: ReactNode }) {
+  const navigate = useNavigate()
   return (
-    <div className="min-w-0 px-2 py-1.5 flex flex-col">
+    <button onClick={() => navigate(to)} aria-label={`${e}: apri ${vai}`} className="text-left min-w-0 px-2 py-1.5 flex flex-col rounded-xl active:bg-white/[.08]">
       <span className="cc-tenue text-[9.5px] font-bold truncate">{e}</span>
       {children}
       {x && <span className="cc-tenue text-[9.5px] truncate [@media(max-height:700px)]:hidden">{x}</span>}
-    </div>
+      <span className="mt-0.5 inline-flex items-center gap-0.5 text-[10px] font-extrabold text-[#f3c27a]">{vai} <ArrowRight size={11} aria-hidden /></span>
+    </button>
   )
 }
 
@@ -530,7 +533,7 @@ function Hub({ moduli, feed, today, onNotifica, onPrenotazione }: { moduli: Modu
       </header>
 
       <div className="cc-kpi shrink-0 mx-3 sm:mx-5 rounded-2xl grid grid-cols-2 sm:grid-cols-[1.25fr_1fr_1.35fr_1.15fr]">
-        <Kpi etichetta="Occupazione stanotte">
+        <Kpi etichetta="Occupazione stanotte" vai="Camere" to="/camere">
           <span className="flex items-center gap-3">
             <Anello v={d.oggiOcc} />
             <span className="min-w-0">
@@ -539,16 +542,16 @@ function Hub({ moduli, feed, today, onNotifica, onPrenotazione }: { moduli: Modu
             </span>
           </span>
         </Kpi>
-        <Kpi etichetta="Arrivi · partenze oggi">
+        <Kpi etichetta="Arrivi · partenze oggi" vai="Planning" to="/camere?vista=planning">
           <span className="block cc-num text-[26px] sm:text-[38px] text-white">{d.arrivi} · {d.partenze}</span>
           <span className="block cc-tenue text-[11px]">domani {n(d.arriviDomani, 'arrivo', 'arrivi')}, {n(d.partenzeDomani, 'partenza', 'partenze')}</span>
         </Kpi>
-        <Kpi etichetta={`Fatturato di ${nomeMese}`}>
+        <Kpi etichetta={`Fatturato di ${nomeMese}`} vai="Finanza" to="/finanza">
           <span className="block cc-num text-[26px] sm:text-[38px] text-white">{euro(d.mese.fatturato)}</span>
           <span className="hidden sm:block"><Area valori={d.fatt} formato={euro} /></span>
           <span className="block cc-tenue text-[11px]">incassato {euro(d.mese.incassato)}</span>
         </Kpi>
-        <Kpi etichetta="Da incassare">
+        <Kpi etichetta="Da incassare" vai="Finanza" to="/finanza">
           <span className={`block cc-num text-[26px] sm:text-[38px] ${d.saldi > 0 ? 'text-[#f3c27a]' : 'text-white'}`}>{euro(d.saldi)}</span>
           <span className="hidden sm:flex gap-1 h-1.5 rounded-full overflow-hidden my-2" aria-hidden>
             <i className="bg-[#6f9bd6]" style={{ flex: d.preso || 0.0001 }} />
@@ -591,12 +594,20 @@ function Hub({ moduli, feed, today, onNotifica, onPrenotazione }: { moduli: Modu
   )
 }
 
-function Kpi({ etichetta, children }: { etichetta: string; children: ReactNode }) {
+/** Numero del pannello: è anche l'unico accesso al modulo che lo riguarda. */
+function Kpi({ etichetta, vai, to, children }: { etichetta: string; vai: string; to: string; children: ReactNode }) {
+  const navigate = useNavigate()
   return (
-    <div className="min-w-0 px-3 sm:px-4 py-2 sm:py-3 flex flex-col gap-0.5">
-      <span className="cc-tenue text-[11.5px] font-semibold truncate">{etichetta}</span>
+    <button onClick={() => navigate(to)} aria-label={`${etichetta}: apri ${vai}`}
+      className="cc-kpi-vai group text-left min-w-0 px-3 sm:px-4 py-2 sm:py-3 flex flex-col gap-0.5 rounded-2xl hover:bg-white/[.06] transition">
+      <span className="flex items-center gap-2 w-full">
+        <span className="cc-tenue text-[11.5px] font-semibold truncate">{etichetta}</span>
+        <span className="ml-auto shrink-0 inline-flex items-center gap-1 text-[11px] font-bold text-[#f3c27a] opacity-70 group-hover:opacity-100">
+          {vai} <ArrowRight size={13} aria-hidden />
+        </span>
+      </span>
       {children}
-    </div>
+    </button>
   )
 }
 
