@@ -27,6 +27,8 @@ function seed(): Booking[] {
       checkOut: addDays(t, 3),
       phone: '+39 333 1234567',
       status: 'confermata',
+      prezzo: 330,
+      incassato: 100,
       notes: 'Arrivo previsto nel pomeriggio',
     },
     {
@@ -37,6 +39,8 @@ function seed(): Booking[] {
       checkOut: t,
       phone: '+39 340 9876543',
       status: 'confermata',
+      prezzo: 240,
+      incassato: 240,
     },
     {
       id: newId(),
@@ -63,6 +67,8 @@ function seed(): Booking[] {
       checkIn: addDays(t, 1),
       checkOut: addDays(t, 4),
       status: 'confermata',
+      prezzo: 360,
+      incassato: 0,
     },
   ]
 }
@@ -85,6 +91,7 @@ interface BookingsContextValue {
   bookings: Booking[]
   addBooking: (b: Omit<Booking, 'id'>) => void
   removeBooking: (id: string) => void
+  updateBooking: (id: string, patch: Partial<Omit<Booking, 'id'>>) => void
 }
 
 const BookingsContext = createContext<BookingsContextValue | null>(null)
@@ -104,8 +111,12 @@ export function BookingsProvider({ children }: { children: ReactNode }) {
     setBookings((prev) => prev.filter((b) => b.id !== id))
   }
 
+  function updateBooking(id: string, patch: Partial<Omit<Booking, 'id'>>) {
+    setBookings((prev) => prev.map((b) => (b.id === id ? { ...b, ...patch } : b)))
+  }
+
   return (
-    <BookingsContext.Provider value={{ bookings, addBooking, removeBooking }}>
+    <BookingsContext.Provider value={{ bookings, addBooking, removeBooking, updateBooking }}>
       {children}
     </BookingsContext.Provider>
   )

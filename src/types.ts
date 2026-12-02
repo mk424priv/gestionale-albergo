@@ -1,3 +1,5 @@
+import type { Ospite } from './lib/alloggiati/types'
+
 // Stato di una prenotazione.
 export type BookingStatus =
   | 'confermata'
@@ -15,6 +17,25 @@ export interface Booking {
   email?: string
   notes?: string
   status: BookingStatus
+  /** Prezzo totale del soggiorno in euro. */
+  prezzo?: number
+  /** Quanto è già stato incassato (caparra o saldo), in euro. */
+  incassato?: number
+  /** Ospiti registrati al check-in (dati per Alloggiati Web, ISTAT, soggiorno). */
+  ospiti?: Ospite[]
+  /** Stato della comunicazione alla Questura. */
+  alloggiati?: AlloggiatiInvio
+  /** Ricevuta emessa per il soggiorno. */
+  ricevuta?: { numero: number; anno: number; data: string; totale: number }
+}
+
+export interface AlloggiatiInvio {
+  /** 'file' = file .txt caricato a mano sul portale; 'servizio' = invio dal server. */
+  modo: 'file' | 'servizio'
+  /** Data e ora dell'invio, ISO. */
+  inviatoIl: string
+  /** Numero di protocollo della ricevuta, se annotato. */
+  protocollo?: string
 }
 
 export const STATUS_META: Record<

@@ -1,12 +1,6 @@
+import { Wallet } from 'lucide-react'
+import InPreparazione from '../../components/ui/InPreparazione'
+
 export default function Incassi() {
-  return (
-    <div className="p-6 max-w-md mx-auto text-center mt-10">
-      <span className="text-5xl">💶</span>
-      <h2 className="text-lg font-bold text-slate-700 mt-3">Gestione Incassi</h2>
-      <p className="text-slate-500 mt-1 text-sm">
-        Fase 3: spese ricorrenti fisse, registrazione incassi e riepilogo
-        entrate/uscite.
-      </p>
-    </div>
-  )
+  return <InPreparazione icona={Wallet} titolo="Incassi in preparazione" testo="Qui arriveranno le spese fisse e ricorrenti, la registrazione degli incassi e il riepilogo di entrate e uscite." />
 }

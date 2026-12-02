@@ -14,8 +14,8 @@ export default defineConfig({
         name: 'Gestionale Albergo-Ristorante',
         short_name: 'Gestionale',
         description: 'Gestione prenotazioni, incassi e magazzino',
-        theme_color: '#0f766e',
-        background_color: '#f8fafc',
+        theme_color: '#1f3a5f',
+        background_color: '#fbf7f1',
         display: 'standalone',
         start_url: '/',
         icons: [
