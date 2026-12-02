@@ -390,7 +390,7 @@ function HubMini({ feed, today, onNotifica, onTutte, onPrenotazione }: { feed: N
     }
   }, [bookings, units, today])
   const nUrgenti = urgenti(feed)
-  const mese = fromISO(today).toLocaleDateString('it-IT', { month: 'short' }).replace('.', '')
+  const meseLungo = fromISO(today).toLocaleDateString('it-IT', { month: 'long' })
   const giorno = fromISO(today).toLocaleDateString('it-IT', { weekday: 'short', day: 'numeric', month: 'short' })
   return (
     <section aria-label="Situazione di oggi" className="cc-hub cc-hubmini shrink-0 !rounded-[20px] px-2.5 pt-2.5 pb-2">
@@ -401,18 +401,15 @@ function HubMini({ feed, today, onNotifica, onTutte, onPrenotazione }: { feed: N
           {nUrgenti > 0 ? `${nUrgenti} da fare` : 'Tutto in regola'}
         </span>
       </header>
-      <div className="cc-kpi rounded-2xl grid grid-cols-[1.15fr_1fr_1fr_1fr]">
-        <KpiMini e="Occupazione" vai="Camere" to="/camere">
+      <div className="grid grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] gap-1.5">
+        <KpiMini e="Camere oggi" vai="Camere" to="/camere">
           <span className="flex items-center gap-1.5"><AnelloMini v={d.occ} /><span className="cc-num text-[21px] text-white">{d.presenti}<em className="not-italic text-[13px]">/{units.length}</em></span></span>
+          <span className="cc-tenue text-[10px]">arrivi {d.arrivi} · partenze {d.partenze}</span>
         </KpiMini>
-        <KpiMini e="Arrivi · part." vai="Planning" to="/camere?vista=planning" x={`domani ${d.arriviDomani} ${d.arriviDomani === 1 ? 'arrivo' : 'arrivi'}`}>
-          <span className="cc-num text-[21px] text-white">{d.arrivi} · {d.partenze}</span>
-        </KpiMini>
-        <KpiMini e={`Fatturato ${mese}`} vai="Finanza" to="/finanza" x={`incassati ${euro(d.mese.incassato)}`}>
-          <span className="cc-num text-[21px] text-white">{euro(d.mese.fatturato)}</span>
-        </KpiMini>
-        <KpiMini e="Da incassare" vai="Finanza" to="/finanza" x={`${d.aperti} ${d.aperti === 1 ? 'saldo aperto' : 'saldi aperti'}`}>
-          <span className={`cc-num text-[21px] ${d.saldi > 0 ? 'text-[#f3c27a]' : 'text-white'}`}>{euro(d.saldi)}</span>
+        <KpiMini e={`Mese di ${meseLungo}`} vai="Finanza" to="/finanza">
+          <span className="flex justify-between text-[10.5px]"><span className="cc-tenue">Fatturato</span><b className="text-white font-bold">{euro(d.mese.fatturato)}</b></span>
+          <span className="flex justify-between text-[10.5px]"><span className="cc-tenue">Incassato</span><b className="text-white font-bold">{euro(d.mese.incassato)}</b></span>
+          <span className="flex justify-between text-[10.5px]"><span className="cc-tenue">Da incassare</span><b className="text-[#f3c27a] font-bold">{euro(Math.max(d.mese.fatturato - d.mese.incassato, 0))}</b></span>
         </KpiMini>
       </div>
       <div className="mt-2 flex items-center gap-1 rounded-full bg-white/[.06] p-0.5" role="tablist" aria-label="Elenco da mostrare">
@@ -454,7 +451,7 @@ function HubMini({ feed, today, onNotifica, onTutte, onPrenotazione }: { feed: N
 function KpiMini({ e, x, vai, to, children }: { e: string; x?: string; vai: string; to: string; children: ReactNode }) {
   const navigate = useNavigate()
   return (
-    <button onClick={() => navigate(to)} aria-label={`${e}: apri ${vai}`} className="text-left min-w-0 px-2 py-1.5 flex flex-col rounded-xl active:bg-white/[.08]">
+    <button onClick={() => navigate(to)} aria-label={`${e}: apri ${vai}`} className="cc-kpi text-left min-w-0 px-2.5 py-1.5 flex flex-col gap-0.5 rounded-xl active:brightness-125">
       <span className="cc-tenue text-[9.5px] font-bold truncate">{e}</span>
       {children}
       {x && <span className="cc-tenue text-[9.5px] truncate [@media(max-height:700px)]:hidden">{x}</span>}
@@ -505,6 +502,8 @@ function Hub({ moduli, feed, today, onNotifica, onPrenotazione }: { moduli: Modu
     const domani = addDays(today, 1)
     return {
       fatt, mese, presenti, saldi, preso, aperti: aperti.length,
+      residuo: Math.max(mese.fatturato - mese.incassato, 0),
+      precedenti: (() => { const p = statistiche(bookings, units, addDays(da, -730), da); return Math.max(p.fatturato - p.incassato, 0) })(),
       media: occ.reduce((s, x) => s + x, 0) / occ.length,
       oggiOcc: statistiche(bookings, units, today, domani).occupazione,
       arrivi: bookings.filter((b) => b.checkIn === today).length,
@@ -518,7 +517,6 @@ function Hub({ moduli, feed, today, onNotifica, onPrenotazione }: { moduli: Modu
   const giorno = fromISO(today).toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long' })
   const data = giorno.charAt(0).toUpperCase() + giorno.slice(1)
   const nomeMese = fromISO(today).toLocaleDateString('it-IT', { month: 'long' })
-  const n = (x: number, uno: string, molti: string) => `${x} ${x === 1 ? uno : molti}`
 
   return (
     <section aria-label="Situazione di oggi" className="cc-hub h-full flex flex-col">
@@ -536,32 +534,38 @@ function Hub({ moduli, feed, today, onNotifica, onPrenotazione }: { moduli: Modu
         </span>
       </header>
 
-      <div className="cc-kpi shrink-0 mx-3 sm:mx-5 rounded-2xl grid grid-cols-2 sm:grid-cols-[1.25fr_1fr_1.35fr_1.15fr]">
-        <Kpi etichetta="Occupazione stanotte" vai="Camere" to="/camere">
-          <span className="flex items-center gap-3">
+      <div className="shrink-0 mx-3 sm:mx-5 grid grid-cols-1 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)] gap-3">
+        <Kpi etichetta="Camere oggi" vai="Camere" to="/camere">
+          <span className="grid grid-cols-[auto_1fr_auto] items-center gap-x-4">
             <Anello v={d.oggiOcc} />
             <span className="min-w-0">
-              <span className="block cc-num text-[26px] sm:text-[38px] text-white">{d.presenti}<em className="not-italic text-lg font-light">/{units.length}</em></span>
-              <span className="hidden sm:block cc-tenue text-[11px] leading-tight">camere occupate<br />media 14 giorni {percento(d.media)}</span>
+              <span className="block cc-num text-[34px] text-white">{d.presenti}<em className="not-italic text-lg font-light">/{units.length}</em></span>
+              <span className="block cc-tenue text-[11px] leading-tight">camere occupate stanotte<br />media 14 giorni {percento(d.media)}</span>
+            </span>
+            <span className="text-right border-l border-white/10 pl-4">
+              <span className="block cc-tenue text-[11px] font-semibold">Arrivi · partenze</span>
+              <span className="block cc-num text-[34px] text-white">{d.arrivi} · {d.partenze}</span>
+              <span className="block cc-tenue text-[11px]">domani {d.arriviDomani} · {d.partenzeDomani}</span>
             </span>
           </span>
         </Kpi>
-        <Kpi etichetta="Arrivi · partenze oggi" vai="Planning" to="/camere?vista=planning">
-          <span className="block cc-num text-[26px] sm:text-[38px] text-white">{d.arrivi} · {d.partenze}</span>
-          <span className="block cc-tenue text-[11px]">domani {n(d.arriviDomani, 'arrivo', 'arrivi')}, {n(d.partenzeDomani, 'partenza', 'partenze')}</span>
-        </Kpi>
-        <Kpi etichetta={`Fatturato di ${nomeMese}`} vai="Finanza" to="/finanza">
-          <span className="block cc-num text-[26px] sm:text-[38px] text-white">{euro(d.mese.fatturato)}</span>
-          <span className="hidden sm:block"><Area valori={d.fatt} formato={euro} /></span>
-          <span className="block cc-tenue text-[11px]">incassato {euro(d.mese.incassato)}</span>
-        </Kpi>
-        <Kpi etichetta="Da incassare" vai="Finanza" to="/finanza">
-          <span className={`block cc-num text-[26px] sm:text-[38px] ${d.saldi > 0 ? 'text-[#f3c27a]' : 'text-white'}`}>{euro(d.saldi)}</span>
-          <span className="hidden sm:flex gap-1 h-1.5 rounded-full overflow-hidden my-2" aria-hidden>
-            <i className="bg-[#6f9bd6]" style={{ flex: d.preso || 0.0001 }} />
-            <i className="bg-[linear-gradient(90deg,#e9a23b,#f3c27a)]" style={{ flex: d.saldi || 0.0001 }} />
+        <Kpi etichetta={`Mese di ${nomeMese}`} vai="Finanza" to="/finanza">
+          <span className="grid grid-cols-[minmax(0,1fr)_minmax(0,0.9fr)] gap-x-5 items-center">
+            <span className="flex flex-col">
+              <Riga e="Fatturato del mese" v={euro(d.mese.fatturato)} />
+              <Riga e="Già incassato" v={euro(d.mese.incassato)} />
+              <Riga e="Ancora da incassare" v={euro(d.residuo)} ambra={d.residuo > 0} ultima />
+              {d.precedenti > 0 && <span className="cc-tenue text-[11px] pt-1">più {euro(d.precedenti)} da mesi precedenti</span>}
+            </span>
+            <span className="hidden sm:block min-w-0">
+              <Area valori={d.fatt} formato={euro} />
+              <span className="flex gap-1 h-1.5 rounded-full overflow-hidden mt-2" aria-hidden>
+                <i className="bg-[#6f9bd6]" style={{ flex: d.mese.incassato || 0.0001 }} />
+                <i className="bg-[linear-gradient(90deg,#e9a23b,#f3c27a)]" style={{ flex: d.residuo || 0.0001 }} />
+              </span>
+              <span className="flex justify-between cc-tenue text-[10.5px] mt-1"><span>incassato</span><span>da incassare</span></span>
+            </span>
           </span>
-          <span className="block cc-tenue text-[11px]">{n(d.aperti, 'saldo aperto', 'saldi aperti')}</span>
         </Kpi>
       </div>
 
@@ -598,12 +602,21 @@ function Hub({ moduli, feed, today, onNotifica, onPrenotazione }: { moduli: Modu
   )
 }
 
-/** Numero del pannello: è anche l'unico accesso al modulo che lo riguarda. */
+function Riga({ e, v, ambra, ultima }: { e: string; v: string; ambra?: boolean; ultima?: boolean }) {
+  return (
+    <span className={`flex items-baseline justify-between gap-3 py-1 ${ultima ? '' : 'border-b border-white/10'}`}>
+      <span className="cc-tenue text-[12px] font-semibold">{e}</span>
+      <span className={`cc-num text-[22px] ${ambra ? 'text-[#f3c27a]' : 'text-white'}`}>{v}</span>
+    </span>
+  )
+}
+
+/** Riquadro del pannello: è anche l'unico accesso al modulo che lo riguarda. */
 function Kpi({ etichetta, vai, to, children }: { etichetta: string; vai: string; to: string; children: ReactNode }) {
   const navigate = useNavigate()
   return (
     <button onClick={() => navigate(to)} aria-label={`${etichetta}: apri ${vai}`}
-      className="cc-kpi-vai group text-left min-w-0 px-3 sm:px-4 py-2 sm:py-3 flex flex-col gap-0.5 rounded-2xl hover:bg-white/[.06] transition">
+      className="cc-kpi group text-left min-w-0 px-4 py-3 flex flex-col gap-1.5 rounded-2xl hover:brightness-125 transition">
       <span className="flex items-center gap-2 w-full">
         <span className="cc-tenue text-[11.5px] font-semibold truncate">{etichetta}</span>
         <span className="ml-auto shrink-0 inline-flex items-center gap-1 text-[11px] font-bold text-[#f3c27a] opacity-70 group-hover:opacity-100">
