@@ -1,5 +1,5 @@
 import { useMemo, useState, type ReactNode } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import {
   BedDouble, Bot, CalendarDays, ChartLine, ClipboardCheck, FileText, Landmark, Package, Settings,
   Sparkles, UserRound, UtensilsCrossed, Wallet, BarChart3, GanttChart, Tags, Receipt, Plus, Bell, type LucideIcon,
@@ -401,19 +401,23 @@ function HubMini({ feed, today, onNotifica, onTutte }: { feed: Notifica[]; today
           {nUrgenti > 0 ? `${nUrgenti} da fare` : 'Tutto in regola'}
         </span>
       </header>
-      <div className="cc-kpi rounded-2xl grid grid-cols-[1.15fr_1fr_1fr_1fr]">
+      <div className="cc-kpi rounded-2xl grid grid-cols-2">
+        <Gruppo titolo="Camere" a="/camere" piccolo>
         <KpiMini e="Occupazione">
           <span className="flex items-center gap-1.5"><AnelloMini v={d.occ} /><span className="cc-num text-[21px] text-white">{d.presenti}<em className="not-italic text-[13px]">/{units.length}</em></span></span>
         </KpiMini>
         <KpiMini e="Arrivi · part." x={`domani ${d.arriviDomani} ${d.arriviDomani === 1 ? 'arrivo' : 'arrivi'}`}>
           <span className="cc-num text-[21px] text-white">{d.arrivi} · {d.partenze}</span>
         </KpiMini>
+        </Gruppo>
+        <Gruppo titolo="Incassi" a="/albergo/incassi" piccolo>
         <KpiMini e={`Fatturato ${mese}`} x={`incassati ${euro(d.mese.incassato)}`}>
           <span className="cc-num text-[21px] text-white">{euro(d.mese.fatturato)}</span>
         </KpiMini>
         <KpiMini e="Da incassare" x={`${d.aperti} ${d.aperti === 1 ? 'saldo aperto' : 'saldi aperti'}`}>
           <span className={`cc-num text-[21px] ${d.saldi > 0 ? 'text-[#f3c27a]' : 'text-white'}`}>{euro(d.saldi)}</span>
         </KpiMini>
+        </Gruppo>
       </div>
       <ul className="mt-2 space-y-1.5">
         {feed.length === 0 && <li className="cc-tenue text-sm px-1">Nessuna notifica: tutto in regola.</li>}
@@ -434,6 +438,18 @@ function HubMini({ feed, today, onNotifica, onTutte }: { feed: Notifica[]; today
         </button>
       )}
     </section>
+  )
+}
+
+/** Blocco con titolo cliccabile: raggruppa due dati e porta alla pagina. */
+function Gruppo({ titolo, a, span = '', piccolo, children }: { titolo: string; a: string; span?: string; piccolo?: boolean; children: ReactNode }) {
+  return (
+    <div className={`${span} min-w-0 flex flex-col`}>
+      <Link to={a} aria-label={`${titolo}: apri la pagina`} className={`flex items-center justify-between font-extrabold uppercase tracking-[.08em] text-[#f3c27a] ${piccolo ? 'px-2 pt-1 text-[9.5px] min-h-6' : 'px-3 sm:px-4 pt-2 text-[11px] min-h-8'}`}>
+        {titolo}<span aria-hidden className="text-base leading-none">›</span>
+      </Link>
+      <div className={`grid grid-cols-2 flex-1 min-w-0 [&>*+*]:border-l [&>*+*]:border-white/10`}>{children}</div>
+    </div>
   )
 }
 
@@ -521,6 +537,7 @@ function Hub({ moduli, feed, today, onNotifica, due }: { moduli: Modulo[]; feed:
       </header>
 
       <div className="cc-kpi shrink-0 mx-3 sm:mx-5 rounded-2xl grid grid-cols-2 sm:grid-cols-[1.25fr_1fr_1.35fr_1.15fr]">
+        <Gruppo titolo="Camere" a="/camere" span="sm:col-span-2">
         <Kpi etichetta="Occupazione stanotte">
           <span className="flex items-center gap-3">
             <Anello v={d.oggiOcc} />
@@ -534,6 +551,8 @@ function Hub({ moduli, feed, today, onNotifica, due }: { moduli: Modulo[]; feed:
           <span className="block cc-num text-[26px] sm:text-[38px] text-white">{d.arrivi} · {d.partenze}</span>
           <span className="block cc-tenue text-[11px]">domani {n(d.arriviDomani, 'arrivo', 'arrivi')}, {n(d.partenzeDomani, 'partenza', 'partenze')}</span>
         </Kpi>
+        </Gruppo>
+        <Gruppo titolo="Incassi" a="/albergo/incassi" span="sm:col-span-2">
         <Kpi etichetta={`Fatturato di ${nomeMese}`}>
           <span className="block cc-num text-[26px] sm:text-[38px] text-white">{euro(d.mese.fatturato)}</span>
           <span className="hidden sm:block"><Area valori={d.fatt} formato={euro} /></span>
@@ -547,6 +566,7 @@ function Hub({ moduli, feed, today, onNotifica, due }: { moduli: Modulo[]; feed:
           </span>
           <span className="block cc-tenue text-[11px]">{n(d.aperti, 'saldo aperto', 'saldi aperti')}</span>
         </Kpi>
+        </Gruppo>
       </div>
 
       <div className="flex-1 min-h-0 flex flex-col px-3 sm:px-5 pt-3 pb-3 sm:pb-4">

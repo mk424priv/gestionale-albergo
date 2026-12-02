@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import {
-  ArrowLeft, BedDouble, Moon, Sun, CalendarDays, ChartLine, LayoutDashboard, Menu, Package, Plus, Settings,
+  ArrowLeft, Moon, Sun, CalendarDays, ChartLine, LayoutDashboard, Menu, Package, Plus, Settings,
   ShieldCheck, UtensilsCrossed, Wallet, X, GanttChart, Sparkles, UserRound, Tags, Receipt, BarChart3, Landmark, type LucideIcon,
 } from 'lucide-react'
 import { useStruttura } from '../store/struttura'
@@ -27,7 +27,6 @@ interface Voce {
 
 const VOCI: Voce[] = [
   { to: '/', label: 'Centro di controllo', breve: 'Controllo', icon: LayoutDashboard },
-  { to: '/camere', label: 'Camere', breve: 'Camere', icon: BedDouble, modulo: 'albergo' },
   { to: '/albergo/prenotazioni', label: 'Prenotazioni', breve: 'Prenotazioni', icon: CalendarDays, modulo: 'albergo' },
   { to: '/planning', label: 'Planning', breve: 'Planning', icon: GanttChart, modulo: 'albergo', larga: true },
   { to: '/pulizie', label: 'Pulizie', breve: 'Pulizie', icon: Sparkles, modulo: 'albergo', barra: false },
